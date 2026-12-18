@@ -110,6 +110,7 @@ fn run(tx: Sender<RawEvent>) {
         | mask(CGEventType::LeftMouseDown)
         | mask(CGEventType::RightMouseDown)
         | mask(CGEventType::OtherMouseDown);
+    let mut warned = false;
     let tap = loop {
         // SAFETY: callback matches CGEventTapCallBack; user_info lives forever.
         let tap = unsafe {
@@ -125,7 +126,17 @@ fn run(tx: Sender<RawEvent>) {
         match tap {
             Some(tap) => break tap,
             // No permission yet: try again until the user grants it.
-            None => std::thread::sleep(Duration::from_secs(2)),
+            None => {
+                if !warned {
+                    eprintln!(
+                        "[input] waiting for the Input Monitoring permission \
+                         (System Settings > Privacy & Security > Input Monitoring). \
+                         In development it belongs to the app that ran `npm run tauri dev`."
+                    );
+                    warned = true;
+                }
+                std::thread::sleep(Duration::from_secs(2));
+            }
         }
     };
     TAP.store(
@@ -143,6 +154,7 @@ fn run(tx: Sender<RawEvent>) {
     run_loop.add_source(Some(&source), unsafe { kCFRunLoopCommonModes });
     CGEvent::tap_enable(&tap, true);
     super::set_listening(true);
+    eprintln!("[input] listening for key presses (listen-only)");
     CFRunLoop::run();
     super::set_listening(false);
     // Keep the tap alive while the run loop runs.

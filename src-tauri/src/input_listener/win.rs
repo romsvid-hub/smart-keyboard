@@ -123,6 +123,7 @@ pub fn start(tx: Sender<RawEvent>) {
                 return;
             }
             super::set_listening(true);
+            eprintln!("[input] listening for key presses (listen-only)");
             // Low-level hooks are called through this thread's message loop.
             let mut msg = MSG::default();
             while GetMessageW(&mut msg, None, 0, 0).as_bool() {

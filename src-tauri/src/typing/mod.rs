@@ -92,6 +92,7 @@ pub fn start(app: &AppHandle) {
         eprintln!("[typing] no Ukrainian + English layout pair enabled: detection is off");
         return;
     };
+    eprintln!("[typing] layouts: {} (uk), {} (en)", pair.uk.id, pair.en.id);
     let (tx, rx) = mpsc::channel();
     input_listener::start(tx);
     let app = app.clone();
