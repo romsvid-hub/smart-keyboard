@@ -42,6 +42,8 @@ pub enum Verdict {
         lang: Lang,
         /// Score difference between the variants, for logging-free tuning.
         margin: f64,
+        /// The corrected word is in the frequent-word list.
+        known: bool,
     },
 }
 
@@ -165,6 +167,7 @@ pub fn check(typed: &str, typed_lang: Lang, alt: Option<&str>) -> Verdict {
             corrected: match_case(typed, alt),
             lang: alt_lang,
             margin,
+            known: alt_known,
         }
     } else {
         Verdict::Keep

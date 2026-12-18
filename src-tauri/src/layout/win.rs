@@ -31,6 +31,7 @@ fn lang_of(hkl: HKL) -> Option<Lang> {
     }
 }
 
+/// Layout id as used in KeyLayout::id.
 pub fn hkl_id(hkl: HKL) -> String {
     format!("{:016x}", hkl.0 as usize)
 }

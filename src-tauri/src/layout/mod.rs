@@ -162,6 +162,9 @@ pub fn enabled_layouts() -> Vec<KeyLayout> {
     Vec::new()
 }
 
+#[cfg(windows)]
+pub use win::hkl_id as win_layout_id;
+
 /// Identifier of the layout that is active right now.
 /// macOS: the current input source id. Windows: the foreground thread's HKL.
 pub fn current_layout_id() -> Option<String> {

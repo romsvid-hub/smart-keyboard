@@ -34,6 +34,12 @@ mod imp {
         REMEMBERED_PID.load(Ordering::SeqCst) != 0
     }
 
+    /// True if the remembered app is in front right now.
+    pub fn target_is_frontmost() -> bool {
+        let pid = REMEMBERED_PID.load(Ordering::SeqCst);
+        pid != 0 && frontmost_pid() == Some(pid)
+    }
+
     /// Activates the remembered app and waits until it is frontmost.
     pub fn restore(timeout: Duration) -> bool {
         let pid = REMEMBERED_PID.load(Ordering::SeqCst);
@@ -145,6 +151,12 @@ mod imp {
         target().is_some()
     }
 
+    /// True if the remembered window is in the foreground right now.
+    pub fn target_is_frontmost() -> bool {
+        // SAFETY: no preconditions.
+        target().is_some_and(|hwnd| unsafe { GetForegroundWindow() } == hwnd)
+    }
+
     pub fn restore(timeout: Duration) -> bool {
         let Some(hwnd) = target() else {
             return false;
@@ -165,4 +177,4 @@ mod imp {
     }
 }
 
-pub use imp::{has_target, init, remember, restore};
+pub use imp::{has_target, init, remember, restore, target_is_frontmost};

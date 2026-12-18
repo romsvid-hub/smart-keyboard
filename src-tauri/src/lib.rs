@@ -3,20 +3,25 @@
 //! A background app that lives in the menu bar (macOS) / tray (Windows).
 //! Stage 2: tray, menu, pause, settings, autostart, single instance.
 //! Stage 3: symbols popover with copy / paste and recent symbols.
-//! Detection modules (input_listener, layout, detector, ...) come later.
+//! Stage 4: layout tables and the detector.
+//! Stage 5: live typing (input_listener → typing → hint_window, sound).
 
 mod active_app;
 mod autostart;
 mod commands;
 pub mod detector;
+mod hint_window;
+mod input_listener;
 mod labels;
 pub mod layout;
 mod permissions;
 mod recent;
 mod settings;
+mod sound;
 mod state;
 mod text_replacer;
 mod tray;
+mod typing;
 mod windows;
 
 use tauri::{Manager, RunEvent};
@@ -47,6 +52,12 @@ pub fn run() {
             commands::paste_symbol,
             commands::open_accessibility_settings,
             commands::paste_available,
+            commands::get_hint,
+            commands::hint_apply,
+            commands::hint_dismiss,
+            commands::hint_resize,
+            commands::detection_status,
+            commands::open_input_monitoring_settings,
         ])
         .setup(|app| {
             // No Dock icon: the app lives in the menu bar.
@@ -57,12 +68,15 @@ pub fn run() {
             app.manage(store);
             app.manage(state::AppState::default());
             app.manage(recent::RecentStore::load(app.handle())?);
+            app.manage(typing::TypingState::default());
             active_app::init();
 
             autostart::sync(app.handle());
             tray::create(app.handle())?;
             windows::setup_symbols_window(app.handle());
             windows::refresh_titles(app.handle());
+            hint_window::create(app.handle())?;
+            typing::start(app.handle());
             Ok(())
         })
         .build(tauri::generate_context!())

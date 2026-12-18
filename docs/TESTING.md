@@ -74,3 +74,31 @@ Other misses are rare names and words that look unusual in both languages.
 - The live listener (stage 5) decides where a word starts and ends. These tests start from a finished word.
 
 Report a false hint as an issue with the word and the layout. Please do not paste private text.
+
+## Live typing
+
+### Automated
+
+`src-tauri/src/typing/engine.rs` has tests for the word buffer: word boundaries, punctuation keys that are letters in the other layout (`lj,hbq` → `добрий`), Backspace, Reset, Enter (copy only), Caps Lock, digits, mixed layouts and keys from a third layout.
+
+`src-tauri/src/sound/mod.rs` checks the generated sound file: a valid WAV that starts and ends in silence.
+
+### Manual check on macOS
+
+The listener needs two permissions. In development they belong to the terminal app that runs `npm run tauri dev`, not to Smart Keyboard:
+
+- **Input Monitoring**: to read key presses. Without it, Settings shows "Needs the Input Monitoring permission".
+- **Accessibility**: to fix words in place. Without it, a click copies the correction instead.
+
+Steps:
+
+1. Open Notes or TextEdit. Switch to the English layout and type `ghbdsn ` (with the space).
+2. A short sound plays and the hint `ghbdsn → привіт` appears near the mouse pointer. Typing goes on in Notes: the hint never takes focus.
+3. Click the hint. The word becomes `привіт ` and the caret stays after it.
+4. Type `ghbdsn ` again, then type one more letter, then click the hint. The text is not changed; "Copied" appears and `привіт` is on the clipboard.
+5. Type `ghbdsn ` and wait: the hint goes away after about 4 seconds. Type `ghbdsn ` and keep typing a next word: the hint goes away at the end of that word.
+6. Ukrainian layout: type `руддщ ` → hint `руддщ → hello`.
+7. Normal text in both layouts gives no hints: `привіт, як справи?`, `hello, world`.
+8. Settings > Correction > Automatic: `ghbdsn ` is replaced right away and the hint says "Fixed".
+9. Pause from the tray menu: no hints and no sound.
+10. A password field (for example the Mac login dialog or a website password): macOS turns on Secure Input, and the listener receives nothing.

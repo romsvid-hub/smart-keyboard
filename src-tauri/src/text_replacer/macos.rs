@@ -4,7 +4,7 @@ use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_app_kit::{NSPasteboard, NSPasteboardItem, NSPasteboardTypeString, NSPasteboardWriting};
 use objc2_core_graphics::{
-    CGEvent, CGEventFlags, CGEventSource, CGEventSourceStateID, CGEventTapLocation,
+    CGEvent, CGEventField, CGEventFlags, CGEventSource, CGEventSourceStateID, CGEventTapLocation,
 };
 use objc2_foundation::{NSArray, NSData, NSString};
 
@@ -84,5 +84,51 @@ pub fn send_paste_shortcut() -> Result<(), String> {
     let source = CGEventSource::new(CGEventSourceStateID::HIDSystemState);
     post_key(source.as_deref(), true)?;
     post_key(source.as_deref(), false)?;
+    Ok(())
+}
+
+/// kVK_Delete: the Backspace key.
+const KEY_BACKSPACE: u16 = 51;
+
+/// Posts one key down + up, marked as ours so the listener skips it.
+fn post_marked(
+    source: Option<&CGEventSource>,
+    key: u16,
+    text: Option<&[u16]>,
+) -> Result<(), String> {
+    for down in [true, false] {
+        let event =
+            CGEvent::new_keyboard_event(source, key, down).ok_or("cannot create a key event")?;
+        // No modifiers, even if the user still holds Shift.
+        CGEvent::set_flags(Some(&event), CGEventFlags(0));
+        CGEvent::set_integer_value_field(
+            Some(&event),
+            CGEventField::EventSourceUserData,
+            crate::input_listener::INJECTED_MARK,
+        );
+        if let Some(units) = text {
+            // SAFETY: pointer and length come from a live slice.
+            unsafe {
+                CGEvent::keyboard_set_unicode_string(Some(&event), units.len() as _, units.as_ptr())
+            };
+        }
+        CGEvent::post(CGEventTapLocation::HIDEventTap, Some(&event));
+    }
+    // Small pause: some apps (Electron, browsers) drop events posted too fast.
+    std::thread::sleep(std::time::Duration::from_millis(3));
+    Ok(())
+}
+
+/// Deletes `count` characters before the caret and types `text` instead.
+pub fn replace_before_caret(count: usize, text: &str) -> Result<(), String> {
+    let source = CGEventSource::new(CGEventSourceStateID::HIDSystemState);
+    for _ in 0..count {
+        post_marked(source.as_deref(), KEY_BACKSPACE, None)?;
+    }
+    // One character per event: the layout does not matter for Unicode events.
+    for ch in text.chars() {
+        let mut buf = [0u16; 2];
+        post_marked(source.as_deref(), 0, Some(ch.encode_utf16(&mut buf)))?;
+    }
     Ok(())
 }

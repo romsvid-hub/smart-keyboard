@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { invoke } from "@tauri-apps/api/core";
   import { t, setLocale } from "../../lib/i18n/index.svelte";
   import {
     loadSettings,
@@ -20,6 +21,17 @@
   let volume = $state(30);
   let tabButtons: HTMLButtonElement[] = $state([]);
 
+  interface DetectionStatus {
+    inputPermission: boolean;
+    listening: boolean;
+    accessibility: boolean;
+  }
+  let status = $state<DetectionStatus | null>(null);
+
+  async function refreshStatus() {
+    status = await invoke<DetectionStatus>("detection_status");
+  }
+
   function apply(s: Settings) {
     settings = s;
     volume = s.soundVolume;
@@ -30,7 +42,13 @@
     let unlisten: (() => void) | undefined;
     loadSettings().then(apply);
     onSettingsChanged(apply).then((fn) => (unlisten = fn));
-    return () => unlisten?.();
+    // Permissions are granted in System Settings: check again now and then.
+    refreshStatus();
+    const timer = setInterval(refreshStatus, 2000);
+    return () => {
+      unlisten?.();
+      clearInterval(timer);
+    };
   });
 
   // Every change saves at once, like macOS System Settings.
@@ -91,6 +109,34 @@
     <p class="loading">{t("settings.loading")}</p>
   {:else if tab === "general"}
     <div class="panel" role="tabpanel" id="panel-general" aria-labelledby="tab-general">
+      {#if status}
+        <section class="group">
+          <div class="row">
+            <div class="text">
+              <span class="label">{t("settings.detection")}</span>
+              {#if status.listening}
+                <span class="hint ok">{t("settings.detection.on")}</span>
+              {:else if !status.inputPermission}
+                <span class="hint warn">{t("settings.detection.noInput")}</span>
+                <span class="hint">{t("settings.detection.restart")}</span>
+              {/if}
+            </div>
+            {#if !status.inputPermission}
+              <button type="button" class="button" onclick={() => invoke("open_input_monitoring_settings")}>
+                {t("settings.detection.open")}
+              </button>
+            {/if}
+          </div>
+          {#if !status.accessibility}
+            <div class="row">
+              <span class="hint warn">{t("settings.detection.noAccessibility")}</span>
+              <button type="button" class="button" onclick={() => invoke("open_accessibility_settings")}>
+                {t("settings.detection.open")}
+              </button>
+            </div>
+          {/if}
+        </section>
+      {/if}
       <section class="group">
         <div class="row">
           <span class="label" id="lbl-language">{t("settings.language")}</span>
@@ -455,6 +501,12 @@
   }
   .field::placeholder {
     color: var(--sk-color-text-tertiary);
+  }
+  .ok {
+    color: var(--sk-color-success);
+  }
+  .warn {
+    color: var(--sk-color-danger);
   }
   .button {
     padding: 4px var(--sk-space-3);

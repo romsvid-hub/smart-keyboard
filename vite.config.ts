@@ -29,6 +29,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         symbols: resolve(__dirname, "symbols.html"),
+        hint: resolve(__dirname, "hint.html"),
         settings: resolve(__dirname, "settings.html"),
       },
     },

@@ -7,7 +7,9 @@
 //!   4. send Cmd+V / Ctrl+V;
 //!   5. restore the previous clipboard contents.
 //!
-//! Word replacement (Backspace + typing) comes in stage 5.
+//!
+//! Stage 5: replacing the word just typed (Backspace x N, then the
+//! corrected text as Unicode key events, marked so our listener skips them).
 
 use std::time::Duration;
 
@@ -68,4 +70,28 @@ pub fn paste_into_previous_app(text: &str, hide_popover: impl FnOnce()) -> Resul
         saved.restore();
     }
     Ok(())
+}
+
+/// How long to wait after focus comes back before typing.
+const FOCUS_SETTLE: Duration = Duration::from_millis(60);
+
+/// Deletes `erase` characters before the caret in the remembered app and
+/// types `text`. Blocking: call off the main thread.
+pub fn replace_before_caret(erase: usize, text: &str) -> Result<(), PasteError> {
+    if !permissions::accessibility_trusted() {
+        return Err(PasteError::NoPermission);
+    }
+    // A click on the hint may have brought our app forward (macOS).
+    if !active_app::target_is_frontmost() {
+        if !active_app::restore(ACTIVATE_TIMEOUT) {
+            return Err(PasteError::NoTarget);
+        }
+        std::thread::sleep(FOCUS_SETTLE);
+    }
+    platform::replace_before_caret(erase, text).map_err(PasteError::Failed)
+}
+
+/// Puts text on the clipboard (fallback when replacing is not safe).
+pub fn copy_text(text: &str) -> Result<(), String> {
+    platform::Clipboard::set_text(text).map(|_| ())
 }

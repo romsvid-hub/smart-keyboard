@@ -55,5 +55,14 @@
   "settings.passwords.value": "Завжди виключені",
   "settings.passwords.hint": "Програма ніколи не аналізує те, що ви вводите в поля паролів. Це не можна змінити.",
   "settings.saveError": "Не вдалося зберегти налаштування. Спробуйте ще раз.",
-  "settings.loading": "Завантаження…"
+  "settings.loading": "Завантаження…",
+  "hint.fix": "Виправити на «{word}»",
+  "hint.fixed": "Виправлено",
+  "hint.copied": "Скопійовано",
+  "settings.detection": "Детекція розкладки",
+  "settings.detection.on": "Працює",
+  "settings.detection.noInput": "Потрібен дозвіл «Моніторинг введення»",
+  "settings.detection.noAccessibility": "Щоб виправляти слова, потрібен дозвіл «Доступність»",
+  "settings.detection.open": "Відкрити налаштування",
+  "settings.detection.restart": "Після надання дозволу перезапустіть програму."
 }

@@ -55,5 +55,14 @@
   "settings.passwords.value": "Always excluded",
   "settings.passwords.hint": "The app never analyzes what you type in password fields. This cannot be changed.",
   "settings.saveError": "Could not save settings. Please try again.",
-  "settings.loading": "Loading…"
+  "settings.loading": "Loading…",
+  "hint.fix": "Fix to “{word}”",
+  "hint.fixed": "Fixed",
+  "hint.copied": "Copied",
+  "settings.detection": "Layout detection",
+  "settings.detection.on": "Working",
+  "settings.detection.noInput": "Needs the Input Monitoring permission",
+  "settings.detection.noAccessibility": "To fix words in place, allow Accessibility",
+  "settings.detection.open": "Open settings",
+  "settings.detection.restart": "Restart the app after granting the permission."
 }

@@ -176,3 +176,55 @@ pub fn paste_available() -> PasteAvailability {
         target: crate::active_app::has_target(),
     }
 }
+
+// --- Live typing hint ---------------------------------------------------
+
+#[tauri::command]
+pub fn get_hint(state: State<'_, crate::typing::TypingState>) -> Option<crate::typing::HintView> {
+    state.view()
+}
+
+/// Click on the hint: fix the word, or copy the correction.
+#[tauri::command]
+pub async fn hint_apply(app: AppHandle) -> Result<Option<crate::typing::HintState>, String> {
+    tauri::async_runtime::spawn_blocking(move || crate::typing::apply(&app))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn hint_dismiss(app: AppHandle) {
+    crate::typing::dismiss(&app, None);
+}
+
+/// The hint page reports its content size so the window wraps it.
+#[tauri::command]
+pub fn hint_resize(app: AppHandle, width: f64, height: f64) {
+    let rect = crate::hint_window::resize(&app, width, height);
+    app.state::<crate::typing::TypingState>().set_rect(rect);
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DetectionStatus {
+    /// macOS Input Monitoring granted (always true on Windows).
+    pub input_permission: bool,
+    /// The listener receives events.
+    pub listening: bool,
+    /// macOS Accessibility granted (needed to fix words in place).
+    pub accessibility: bool,
+}
+
+#[tauri::command]
+pub fn detection_status() -> DetectionStatus {
+    DetectionStatus {
+        input_permission: crate::input_listener::has_permission(),
+        listening: crate::input_listener::is_listening(),
+        accessibility: crate::permissions::accessibility_trusted(),
+    }
+}
+
+#[tauri::command]
+pub fn open_input_monitoring_settings() {
+    crate::input_listener::open_permission_settings();
+}

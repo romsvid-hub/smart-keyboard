@@ -11,7 +11,7 @@ use ::windows::Win32::System::DataExchange::{
 use ::windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
 use ::windows::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP,
-    VIRTUAL_KEY, VK_CONTROL, VK_V,
+    KEYEVENTF_UNICODE, VIRTUAL_KEY, VK_BACK, VK_CONTROL, VK_V,
 };
 
 const CF_UNICODETEXT: u32 = 13;
@@ -129,6 +129,47 @@ pub fn send_paste_shortcut() -> Result<(), String> {
         key(VK_V, true),
         key(VK_CONTROL, true),
     ];
+    // SAFETY: well-formed INPUT array.
+    let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+    if sent as usize == inputs.len() {
+        Ok(())
+    } else {
+        Err("SendInput was blocked".into())
+    }
+}
+
+fn marked(vk: VIRTUAL_KEY, scan: u16, flags: KEYBD_EVENT_FLAGS) -> INPUT {
+    INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: vk,
+                wScan: scan,
+                dwFlags: flags,
+                time: 0,
+                // Lets the listener recognise and skip our own events.
+                dwExtraInfo: crate::input_listener::INJECTED_MARK as usize,
+            },
+        },
+    }
+}
+
+/// Deletes `count` characters before the caret and types `text` instead.
+pub fn replace_before_caret(count: usize, text: &str) -> Result<(), String> {
+    let mut inputs = Vec::new();
+    for _ in 0..count {
+        inputs.push(marked(VK_BACK, 0, KEYBD_EVENT_FLAGS(0)));
+        inputs.push(marked(VK_BACK, 0, KEYEVENTF_KEYUP));
+    }
+    // KEYEVENTF_UNICODE types the character whatever the layout is.
+    for unit in text.encode_utf16() {
+        inputs.push(marked(VIRTUAL_KEY(0), unit, KEYEVENTF_UNICODE));
+        inputs.push(marked(
+            VIRTUAL_KEY(0),
+            unit,
+            KEYEVENTF_UNICODE | KEYEVENTF_KEYUP,
+        ));
+    }
     // SAFETY: well-formed INPUT array.
     let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
     if sent as usize == inputs.len() {
