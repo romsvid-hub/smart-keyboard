@@ -24,7 +24,11 @@ pub fn apply(app: &AppHandle, enabled: bool) {
     if current == enabled {
         return;
     }
-    let result = if enabled { manager.enable() } else { manager.disable() };
+    let result = if enabled {
+        manager.enable()
+    } else {
+        manager.disable()
+    };
     if let Err(e) = result {
         eprintln!("[autostart] failed to set {enabled}: {e}");
     }

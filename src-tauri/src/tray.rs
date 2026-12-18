@@ -117,7 +117,11 @@ pub fn refresh(app: &AppHandle) {
         let _ = menu.quit.set_text(l.quit);
     }
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
-        let _ = tray.set_tooltip(Some(if paused { l.tooltip_paused } else { l.tooltip_active }));
+        let _ = tray.set_tooltip(Some(if paused {
+            l.tooltip_paused
+        } else {
+            l.tooltip_active
+        }));
         if let Ok(image) = icon(paused) {
             // Template on macOS, plain icon elsewhere.
             let _ = tray.set_icon_templated(Some(image));

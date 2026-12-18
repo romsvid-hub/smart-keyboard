@@ -6,9 +6,9 @@ use tauri_plugin_clipboard_manager::ClipboardExt;
 use crate::autostart;
 use crate::permissions;
 use crate::recent::{self, RecentStore};
-use crate::text_replacer::{self, PasteError};
 use crate::settings::{Settings, SettingsStore};
 use crate::state::AppState;
+use crate::text_replacer::{self, PasteError};
 use crate::{tray, windows};
 
 /// Event broadcast to all windows after settings are saved. Payload: Settings.
@@ -96,7 +96,9 @@ fn remember_recent(app: &AppHandle, symbol: &str) -> Vec<String> {
 }
 
 fn copy_to_clipboard(app: &AppHandle, symbol: &str) -> Result<(), String> {
-    app.clipboard().write_text(symbol).map_err(|e| e.to_string())
+    app.clipboard()
+        .write_text(symbol)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

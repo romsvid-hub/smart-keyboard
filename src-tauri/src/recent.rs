@@ -48,7 +48,9 @@ impl RecentStore {
             .map_err(|e| io::Error::other(e.to_string()))?;
         fs::create_dir_all(&dir)?;
         let path = dir.join(FILE_NAME);
-        let list = fs::read_to_string(&path).map(|t| parse(&t)).unwrap_or_default();
+        let list = fs::read_to_string(&path)
+            .map(|t| parse(&t))
+            .unwrap_or_default();
         Ok(Self {
             path,
             list: Mutex::new(list),

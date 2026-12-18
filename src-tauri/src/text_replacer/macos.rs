@@ -3,7 +3,9 @@
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_app_kit::{NSPasteboard, NSPasteboardItem, NSPasteboardTypeString, NSPasteboardWriting};
-use objc2_core_graphics::{CGEvent, CGEventFlags, CGEventSource, CGEventSourceStateID, CGEventTapLocation};
+use objc2_core_graphics::{
+    CGEvent, CGEventFlags, CGEventSource, CGEventSourceStateID, CGEventTapLocation,
+};
 use objc2_foundation::{NSArray, NSData, NSString};
 
 /// kVK_ANSI_V: the physical V key. Cmd+V works by physical key on every layout.
@@ -71,8 +73,8 @@ impl Clipboard {
 }
 
 fn post_key(source: Option<&CGEventSource>, key_down: bool) -> Result<(), String> {
-    let event = CGEvent::new_keyboard_event(source, KEY_V, key_down)
-        .ok_or("cannot create a key event")?;
+    let event =
+        CGEvent::new_keyboard_event(source, KEY_V, key_down).ok_or("cannot create a key event")?;
     CGEvent::set_flags(Some(&event), CGEventFlags::MaskCommand);
     CGEvent::post(CGEventTapLocation::HIDEventTap, Some(&event));
     Ok(())

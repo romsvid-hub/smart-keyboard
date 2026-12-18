@@ -63,9 +63,9 @@ mod imp {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::Accessibility::{SetWinEventHook, HWINEVENTHOOK};
     use windows::Win32::UI::WindowsAndMessaging::{
-        DispatchMessageW, GetClassNameW, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId,
-        IsWindow, SetForegroundWindow, TranslateMessage, EVENT_SYSTEM_FOREGROUND, MSG,
-        WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+        DispatchMessageW, GetClassNameW, GetForegroundWindow, GetMessageW,
+        GetWindowThreadProcessId, IsWindow, SetForegroundWindow, TranslateMessage,
+        EVENT_SYSTEM_FOREGROUND, MSG, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
     };
 
     static LAST_FOREGROUND: AtomicIsize = AtomicIsize::new(0);

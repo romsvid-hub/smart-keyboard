@@ -54,7 +54,10 @@ pub fn toggle_symbols(app: &AppHandle) {
     };
     if window.is_visible().unwrap_or(false) {
         hide_symbols(app);
-    } else if !app.state::<AppState>().symbols_hidden_recently(REOPEN_DEBOUNCE) {
+    } else if !app
+        .state::<AppState>()
+        .symbols_hidden_recently(REOPEN_DEBOUNCE)
+    {
         show_symbols(app);
     }
 }
@@ -67,7 +70,10 @@ pub fn show_symbols(app: &AppHandle) {
     };
     // Remember where the user was typing, for "paste into the active field".
     active_app::remember();
-    if window.move_window_constrained(Position::TrayCenter).is_err() {
+    if window
+        .move_window_constrained(Position::TrayCenter)
+        .is_err()
+    {
         let _ = window.move_window(Position::Center);
     }
     let _ = window.show();

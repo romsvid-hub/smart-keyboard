@@ -120,7 +120,9 @@ pub enum SettingsError {
 
 /// Parses a settings file. Broken JSON yields `None`.
 pub fn parse(text: &str) -> Option<Settings> {
-    serde_json::from_str::<Settings>(text).ok().map(Settings::sanitized)
+    serde_json::from_str::<Settings>(text)
+        .ok()
+        .map(Settings::sanitized)
 }
 
 /// Writes to a temp file first, then renames, so a crash never leaves a
@@ -183,7 +185,8 @@ mod tests {
     use super::*;
 
     fn temp_dir(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("sk-settings-test-{name}-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("sk-settings-test-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
