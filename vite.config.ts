@@ -1,5 +1,9 @@
 import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // Tauri expects a fixed port and fails if it is taken.
 // https://v2.tauri.app/start/frontend/vite/
@@ -21,5 +25,12 @@ export default defineConfig({
     target: process.env.TAURI_ENV_PLATFORM === "windows" ? "chrome105" : "safari14",
     minify: !process.env.TAURI_ENV_DEBUG,
     sourcemap: !!process.env.TAURI_ENV_DEBUG,
+    // One small HTML page per app window.
+    rollupOptions: {
+      input: {
+        symbols: resolve(__dirname, "symbols.html"),
+        settings: resolve(__dirname, "settings.html"),
+      },
+    },
   },
 });

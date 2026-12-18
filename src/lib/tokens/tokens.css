@@ -1,0 +1,114 @@
+/*
+ * Smart Keyboard design tokens.
+ *
+ * One design system for macOS and Windows, close to native macOS.
+ * Light theme is the base; dark theme overrides colors only.
+ * The theme follows the OS through prefers-color-scheme.
+ *
+ * Naming: --sk-<group>-<role>.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Typography: SF Pro on macOS, Segoe UI Variable on Windows. */
+  --sk-font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --sk-font-family-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  --sk-font-size-caption: 11px;
+  --sk-font-size-body: 13px;
+  --sk-font-size-callout: 12px;
+  --sk-font-size-headline: 15px;
+  --sk-font-size-title: 20px;
+  --sk-font-size-symbol: 22px;
+  --sk-font-weight-regular: 400;
+  --sk-font-weight-medium: 500;
+  --sk-font-weight-semibold: 600;
+  --sk-line-height: 1.38;
+
+  /* Spacing: 4 px grid. */
+  --sk-space-1: 4px;
+  --sk-space-2: 8px;
+  --sk-space-3: 12px;
+  --sk-space-4: 16px;
+  --sk-space-5: 20px;
+  --sk-space-6: 24px;
+  --sk-space-8: 32px;
+
+  /* Radii. */
+  --sk-radius-xs: 4px;
+  --sk-radius-sm: 6px;
+  --sk-radius-md: 8px;
+  --sk-radius-lg: 10px;
+  --sk-radius-xl: 12px;
+  --sk-radius-pill: 999px;
+
+  /* Motion. */
+  --sk-duration-fast: 120ms;
+  --sk-duration-base: 180ms;
+  --sk-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+
+  /* Colors: light theme. */
+  --sk-color-window: #ececec;
+  --sk-color-popover: rgba(246, 246, 246, 0.97);
+  --sk-color-group: #ffffff;
+  --sk-color-control: #ffffff;
+  --sk-color-control-hover: #f5f5f5;
+  --sk-color-control-pressed: #e6e6e6;
+  --sk-color-key: #ffffff;
+  --sk-color-key-shadow: rgba(0, 0, 0, 0.22);
+  --sk-color-field: #ffffff;
+  --sk-color-separator: rgba(0, 0, 0, 0.1);
+  --sk-color-border: rgba(0, 0, 0, 0.14);
+  --sk-color-text: rgba(0, 0, 0, 0.88);
+  --sk-color-text-secondary: rgba(0, 0, 0, 0.58);
+  --sk-color-text-tertiary: rgba(0, 0, 0, 0.4);
+  --sk-color-accent: #0a64d6;
+  --sk-color-accent-hover: #0858bd;
+  --sk-color-on-accent: #ffffff;
+  --sk-color-focus-ring: rgba(10, 100, 214, 0.5);
+  --sk-color-switch-off: rgba(0, 0, 0, 0.12);
+  --sk-color-switch-knob: #ffffff;
+  --sk-color-danger: #c4271d;
+  --sk-color-success: #1f7a35;
+  --sk-color-toast: rgba(40, 40, 40, 0.92);
+  --sk-color-on-toast: #ffffff;
+
+  /* Shadows. */
+  --sk-shadow-control: 0 0.5px 1px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  --sk-shadow-key: 0 1px 0 var(--sk-color-key-shadow);
+  --sk-shadow-popover: 0 10px 30px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+  --sk-shadow-knob: 0 1px 2px rgba(0, 0, 0, 0.25), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sk-color-window: #1f1f1f;
+    --sk-color-popover: rgba(40, 40, 40, 0.97);
+    --sk-color-group: #2b2b2b;
+    --sk-color-control: #3a3a3a;
+    --sk-color-control-hover: #444444;
+    --sk-color-control-pressed: #4d4d4d;
+    --sk-color-key: #4a4a4c;
+    --sk-color-key-shadow: rgba(0, 0, 0, 0.5);
+    --sk-color-field: #1c1c1c;
+    --sk-color-separator: rgba(255, 255, 255, 0.09);
+    --sk-color-border: rgba(255, 255, 255, 0.14);
+    --sk-color-text: rgba(255, 255, 255, 0.9);
+    --sk-color-text-secondary: rgba(255, 255, 255, 0.62);
+    --sk-color-text-tertiary: rgba(255, 255, 255, 0.42);
+    --sk-color-accent: #3d8eff;
+    --sk-color-accent-hover: #5c9fff;
+    --sk-color-on-accent: #ffffff;
+    --sk-color-focus-ring: rgba(61, 142, 255, 0.6);
+    --sk-color-switch-off: rgba(255, 255, 255, 0.16);
+    --sk-color-switch-knob: #f2f2f2;
+    --sk-color-danger: #ff6b61;
+    --sk-color-success: #4cd26b;
+    --sk-color-toast: rgba(236, 236, 236, 0.95);
+    --sk-color-on-toast: #1a1a1a;
+
+    --sk-shadow-control: 0 0.5px 1px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+    --sk-shadow-popover: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+  }
+}

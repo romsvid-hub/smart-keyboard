@@ -1,0 +1,59 @@
+{
+  "app.name": "Smart Keyboard",
+
+  "symbols.title": "Symbols",
+  "symbols.search": "Search symbols",
+  "symbols.comingSoon": "The symbol keyboard arrives in the next stage.",
+  "symbols.paused": "Layout detection is paused",
+  "symbols.resume": "Resume",
+
+  "settings.title": "Settings",
+  "settings.tabs.label": "Settings sections",
+  "settings.tabs.general": "General",
+  "settings.tabs.advanced": "Advanced",
+
+  "settings.language": "Interface language",
+  "settings.language.uk": "Українська",
+  "settings.language.en": "English",
+  "settings.launchAtLogin": "Launch at login",
+  "settings.launchAtLogin.hint": "The app starts in the background when you sign in.",
+
+  "settings.sound": "Warning sound",
+  "settings.sound.hint": "A short, quiet tone when a word is typed in the wrong layout.",
+  "settings.volume": "Volume",
+
+  "settings.correction": "Correction mode",
+  "settings.correction.manual": "Manual",
+  "settings.correction.auto": "Automatic",
+  "settings.correction.hint.manual": "The app shows a hint and you fix the word with one click.",
+  "settings.correction.hint.auto": "The word is replaced as soon as you finish it.",
+
+  "settings.symbolAction": "Clicking a symbol",
+  "settings.symbolAction.copy": "Copies it",
+  "settings.symbolAction.paste": "Pastes into the active field",
+  "settings.symbolAction.hint.copy": "The symbol goes to the clipboard.",
+  "settings.symbolAction.hint.paste": "The window closes and the symbol is pasted where you were typing.",
+
+  "settings.devApps": "Terminals and code editors",
+  "settings.devApps.toggle": "Turn detection off",
+  "settings.devApps.hint": "Terminal, iTerm2, Warp, VS Code, Cursor, JetBrains IDEs, Xcode, Windows Terminal, PowerShell and others.",
+
+  "settings.fullscreen": "Full-screen games",
+  "settings.fullscreen.toggle": "Pause automatically",
+  "settings.fullscreen.hint": "Detection is off while a game runs full screen.",
+
+  "settings.excluded": "Excluded apps",
+  "settings.excluded.hint": "Detection is off in these apps. macOS: app bundle id (for example, com.apple.Notes). Windows: process name (for example, notepad.exe).",
+  "settings.excluded.empty": "The list is empty.",
+  "settings.excluded.placeholder": "com.apple.Notes or notepad.exe",
+  "settings.excluded.add": "Add",
+  "settings.excluded.remove": "Remove {app}",
+  "settings.excluded.inputLabel": "New excluded app",
+
+  "settings.passwords": "Password fields",
+  "settings.passwords.value": "Always excluded",
+  "settings.passwords.hint": "The app never analyzes what you type in password fields. This cannot be changed.",
+
+  "settings.saveError": "Could not save settings. Please try again.",
+  "settings.loading": "Loading…"
+}

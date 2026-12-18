@@ -1,0 +1,59 @@
+{
+  "app.name": "Smart Keyboard",
+
+  "symbols.title": "Символи",
+  "symbols.search": "Пошук символів",
+  "symbols.comingSoon": "Клавіатура символів з'явиться на наступному етапі.",
+  "symbols.paused": "Детекцію розкладки призупинено",
+  "symbols.resume": "Відновити",
+
+  "settings.title": "Налаштування",
+  "settings.tabs.label": "Розділи налаштувань",
+  "settings.tabs.general": "Загальні",
+  "settings.tabs.advanced": "Advanced",
+
+  "settings.language": "Мова інтерфейсу",
+  "settings.language.uk": "Українська",
+  "settings.language.en": "English",
+  "settings.launchAtLogin": "Запускати разом із системою",
+  "settings.launchAtLogin.hint": "Програма стартує у фоні після входу в систему.",
+
+  "settings.sound": "Звук попередження",
+  "settings.sound.hint": "Короткий тихий сигнал, коли слово набрано не в тій розкладці.",
+  "settings.volume": "Гучність",
+
+  "settings.correction": "Режим виправлення",
+  "settings.correction.manual": "Вручну",
+  "settings.correction.auto": "Автоматично",
+  "settings.correction.hint.manual": "Програма показує плашку, а виправляєте ви одним кліком.",
+  "settings.correction.hint.auto": "Слово замінюється одразу, щойно ви його закінчили.",
+
+  "settings.symbolAction": "Клік по символу",
+  "settings.symbolAction.copy": "Копіювати",
+  "settings.symbolAction.paste": "Вставляти в активне поле",
+  "settings.symbolAction.hint.copy": "Символ потрапляє в буфер обміну.",
+  "settings.symbolAction.hint.paste": "Вікно закривається, а символ вставляється туди, де ви друкували.",
+
+  "settings.devApps": "Термінали і редактори коду",
+  "settings.devApps.toggle": "Вимикати детекцію",
+  "settings.devApps.hint": "Terminal, iTerm2, Warp, VS Code, Cursor, JetBrains IDE, Xcode, Windows Terminal, PowerShell та інші.",
+
+  "settings.fullscreen": "Ігри на повний екран",
+  "settings.fullscreen.toggle": "Автоматична пауза",
+  "settings.fullscreen.hint": "Детекція не працює, поки на весь екран відкрито гру.",
+
+  "settings.excluded": "Програми-винятки",
+  "settings.excluded.hint": "У цих програмах детекція не працює. macOS: ідентифікатор програми (наприклад, com.apple.Notes). Windows: ім'я процесу (наприклад, notepad.exe).",
+  "settings.excluded.empty": "Список порожній.",
+  "settings.excluded.placeholder": "com.apple.Notes або notepad.exe",
+  "settings.excluded.add": "Додати",
+  "settings.excluded.remove": "Видалити {app}",
+  "settings.excluded.inputLabel": "Нова програма-виняток",
+
+  "settings.passwords": "Поля паролів",
+  "settings.passwords.value": "Завжди виключені",
+  "settings.passwords.hint": "Програма ніколи не аналізує те, що ви вводите в поля паролів. Це не можна змінити.",
+
+  "settings.saveError": "Не вдалося зберегти налаштування. Спробуйте ще раз.",
+  "settings.loading": "Завантаження…"
+}

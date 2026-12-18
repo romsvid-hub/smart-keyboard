@@ -12,18 +12,28 @@
   "app": {
     "windows": [
       {
-        "label": "main",
-        "title": "Smart Keyboard",
-        "width": 420,
-        "height": 480,
-        "resizable": false
+        "label": "symbols",
+        "title": "Символи",
+        "url": "symbols.html",
+        "width": 380,
+        "height": 460,
+        "resizable": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "focus": true,
+        "center": true
       }
     ],
     "security": {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src ipc: http://ipc.localhost; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
       "devCsp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1420; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
       "freezePrototype": true
-    }
+    },
+    "macOSPrivateApi": true
   },
   "bundle": {
     "active": true,
