@@ -5,7 +5,6 @@
   "symbols.filters": "Categories",
   "symbols.all": "All",
   "symbols.recent": "Recent",
-  "symbols.recentEmpty": "Symbols you use will appear here.",
   "symbols.results": "Search results",
   "symbols.noResults": "Nothing found for “{query}”.",
   "symbols.clearSearch": "Clear search",

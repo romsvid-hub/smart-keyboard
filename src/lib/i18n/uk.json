@@ -5,7 +5,6 @@
   "symbols.filters": "Категорії",
   "symbols.all": "Усі",
   "symbols.recent": "Нещодавні",
-  "symbols.recentEmpty": "Тут з'являться символи, які ви використали.",
   "symbols.results": "Результати пошуку",
   "symbols.noResults": "Нічого не знайдено за запитом «{query}».",
   "symbols.clearSearch": "Очистити пошук",

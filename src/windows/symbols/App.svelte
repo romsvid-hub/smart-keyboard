@@ -31,7 +31,7 @@
     onSymbolsShown,
   } from "../../lib/symbols/api";
 
-  type Filter = "all" | "recent" | CategoryId;
+  type Filter = "all" | CategoryId;
   interface Section {
     id: string;
     title: string;
@@ -67,11 +67,9 @@
     const q = query.trim();
     if (q) {
       let results = search(index, q);
-      if (filter === "recent") results = results.filter((s) => recent.includes(s.char));
-      else if (filter !== "all") results = results.filter((s) => s.categories.includes(filter as CategoryId));
+      if (filter !== "all") results = results.filter((s) => s.categories.includes(filter as CategoryId));
       return [{ id: "results", title: t("symbols.results"), entries: results }];
     }
-    if (filter === "recent") return [{ id: "recent", title: t("symbols.recent"), entries: recentList }];
     if (filter !== "all") {
       return [{ id: filter, title: categoryName(filter), entries: inCategory(symbols, filter) }];
     }
@@ -80,6 +78,8 @@
       title: categoryName(c.id),
       entries: inCategory(symbols, c.id),
     }));
+    // Recently used symbols come first. With none (first use, or none used
+    // for 30 days), the window opens on Typography.
     return recentList.length ? [{ id: "recent", title: t("symbols.recent"), entries: recentList }, ...all] : all;
   });
 
@@ -283,7 +283,6 @@
 
   const chips = $derived<Array<{ id: Filter; label: string }>>([
     { id: "all", label: t("symbols.all") },
-    { id: "recent", label: t("symbols.recent") },
     ...categories.map((c) => ({ id: c.id as Filter, label: getLocale() === "en" ? c.en : c.uk })),
   ]);
 
@@ -373,8 +372,6 @@
             {/each}
           </div>
         </section>
-      {:else if section.id === "recent"}
-        <p class="empty">{t("symbols.recentEmpty")}</p>
       {:else if section.id === "results"}
         <p class="empty">{t("symbols.noResults", { query: query.trim() })}</p>
       {/if}
