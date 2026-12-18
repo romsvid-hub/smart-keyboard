@@ -15,7 +15,7 @@ The layout pair is Ukrainian and English. The app works offline and never sends 
 
 Version 0.1.0, the first public version.
 
-- **macOS:** developed and tested on macOS 26 (Apple Silicon). Builds for Intel Macs are made too.
+- **macOS:** developed and tested on macOS 26 (Apple Silicon). The installer works on Apple Silicon and Intel Macs.
 - **Windows:** the code builds and passes the tests, but it has not been tested by hand yet. Expect rough edges and please report them.
 
 ## Install
@@ -24,8 +24,7 @@ Download the installer for your system from the Releases page of this repository
 
 | System | File |
 |---|---|
-| macOS, Apple Silicon (M1 and newer) | `Smart.Keyboard_<version>_aarch64.dmg` |
-| macOS, Intel | `Smart.Keyboard_<version>_x64.dmg` |
+| macOS (Apple Silicon and Intel) | `Smart.Keyboard_<version>_universal.dmg` |
 | Windows | `Smart.Keyboard_<version>_x64-setup.exe` or `.msi` |
 
 The builds are **not signed** with an Apple or Microsoft certificate yet. Both systems warn you the first time. The source code is open, so you can check what the app does or build it yourself.
@@ -49,7 +48,14 @@ On first launch, a short introduction asks for two permissions:
 
 The symbol keyboard works without any permission.
 
-When you install a new version of an unsigned build, macOS can forget the permissions. If the hints stop working, open System Settings, then Privacy & Security, remove Smart Keyboard from Input Monitoring and Accessibility, and add it again.
+**After you install a new version, give the permissions again.** macOS ties the permissions of an unsigned app to that exact build. The switches in System Settings stay on, but they do not work for the new version, so no hints appear. Quit Smart Keyboard, clear its old permissions with these commands, then open the app and allow both again:
+
+```bash
+tccutil reset ListenEvent org.smartkeyboard.desktop
+tccutil reset Accessibility org.smartkeyboard.desktop
+```
+
+The commands only touch Smart Keyboard. You can also do the same by hand: in System Settings, Privacy & Security, select Smart Keyboard in Input Monitoring and in Accessibility, click "−", then add it again.
 
 ### Windows
 

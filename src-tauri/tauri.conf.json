@@ -53,6 +53,9 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "longDescription": "Smart Keyboard notices words typed in the wrong keyboard layout (Ukrainian and English) and fixes them with one click. It also has a keyboard of symbols that are not on the keyboard. Everything works offline."
+    "longDescription": "Smart Keyboard notices words typed in the wrong keyboard layout (Ukrainian and English) and fixes them with one click. It also has a keyboard of symbols that are not on the keyboard. Everything works offline.",
+    "macOS": {
+      "signingIdentity": "-"
+    }
   }
 }

@@ -20,7 +20,7 @@ git push origin v0.1.0
 
 The `Release` workflow (`.github/workflows/release.yml`) builds:
 
-- macOS Apple Silicon and Intel: `.dmg` and `.app`;
+- macOS: one universal `.dmg` for Apple Silicon and Intel;
 - Windows: `.msi` and `-setup.exe`.
 
 It attaches them to a **draft** release. You can also start it by hand from the Actions tab.
