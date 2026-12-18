@@ -2,13 +2,18 @@
 //!
 //! A background app that lives in the menu bar (macOS) / tray (Windows).
 //! Stage 2: tray, menu, pause, settings, autostart, single instance.
+//! Stage 3: symbols popover with copy / paste and recent symbols.
 //! Detection modules (input_listener, layout, detector, ...) come later.
 
+mod active_app;
 mod autostart;
 mod commands;
 mod labels;
+mod permissions;
+mod recent;
 mod settings;
 mod state;
+mod text_replacer;
 mod tray;
 mod windows;
 
@@ -24,6 +29,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_positioner::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
             commands::save_settings,
@@ -31,6 +37,11 @@ pub fn run() {
             commands::set_paused,
             commands::open_settings,
             commands::hide_symbols,
+            commands::get_recent,
+            commands::copy_symbol,
+            commands::paste_symbol,
+            commands::open_accessibility_settings,
+            commands::paste_available,
         ])
         .setup(|app| {
             // No Dock icon: the app lives in the menu bar.
@@ -40,6 +51,8 @@ pub fn run() {
             let store = settings::SettingsStore::load(app.handle())?;
             app.manage(store);
             app.manage(state::AppState::default());
+            app.manage(recent::RecentStore::load(app.handle())?);
+            active_app::init();
 
             autostart::sync(app.handle());
             tray::create(app.handle())?;
@@ -50,7 +63,12 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building Smart Keyboard");
 
-    app.run(|app, event| match event {
+    app.run(handle_run_event);
+}
+
+// `app` is only used on macOS (Reopen).
+fn handle_run_event(#[allow(unused_variables)] app: &tauri::AppHandle, event: RunEvent) {
+    match event {
         // Closing the last window must not quit a tray app. Only an
         // explicit exit (Quit in the menu) passes a code and goes through.
         RunEvent::ExitRequested { api, code, .. } if code.is_none() => {
@@ -61,5 +79,5 @@ pub fn run() {
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => windows::show_symbols(app),
         _ => {}
-    });
+    }
 }

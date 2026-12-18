@@ -5,6 +5,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_positioner::{Position, WindowExt};
 
+use crate::active_app;
 use crate::labels;
 use crate::settings::SettingsStore;
 use crate::state::AppState;
@@ -64,6 +65,8 @@ pub fn show_symbols(app: &AppHandle) {
     let Some(window) = app.get_webview_window(SYMBOLS) else {
         return;
     };
+    // Remember where the user was typing, for "paste into the active field".
+    active_app::remember();
     if window.move_window_constrained(Position::TrayCenter).is_err() {
         let _ = window.move_window(Position::Center);
     }
