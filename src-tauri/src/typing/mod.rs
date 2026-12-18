@@ -152,6 +152,15 @@ fn settings(app: &AppHandle) -> Settings {
     app.state::<SettingsStore>().get()
 }
 
+/// The focused app, with our own onboarding "try it" field let through.
+fn focus(app: &AppHandle) -> accessibility::Focus {
+    let mut focus = accessibility::focus();
+    if focus.own_app && app.state::<AppState>().try_field() {
+        focus.own_app = false;
+    }
+    focus
+}
+
 fn paused(app: &AppHandle) -> bool {
     app.state::<AppState>().is_paused()
 }
@@ -173,7 +182,7 @@ impl Context {
         if self.checked.is_some_and(|t| t.elapsed() < CONTEXT_TTL) {
             return self.allowed;
         }
-        let reason = exclusions::check(&accessibility::focus(), &settings(app));
+        let reason = exclusions::check(&focus(app), &settings(app));
         if reason != self.reason {
             match reason {
                 Some(r) => eprintln!("[typing] quiet here: {r:?}"),
@@ -483,7 +492,7 @@ fn check_selection(app: &AppHandle, pair: &LayoutPair) {
     if paused(app) || !settings.selection_fix {
         return;
     }
-    if let Some(reason) = exclusions::check(&accessibility::focus(), &settings) {
+    if let Some(reason) = exclusions::check(&focus(app), &settings) {
         eprintln!("[selection] skipped: {reason:?}");
         return;
     }
@@ -547,7 +556,7 @@ pub fn hotkey(app: &AppHandle) {
         return;
     };
     let settings = settings(app);
-    if exclusions::check(&accessibility::focus(), &settings).is_some() {
+    if exclusions::check(&focus(app), &settings).is_some() {
         return;
     }
     // Our keys must not mix with the Ctrl/Alt the user still holds.

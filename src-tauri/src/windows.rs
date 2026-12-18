@@ -12,6 +12,7 @@ use crate::state::AppState;
 
 pub const SYMBOLS: &str = "symbols";
 pub const SETTINGS: &str = "settings";
+pub const ONBOARDING: &str = "onboarding";
 
 /// Event sent to the symbols window each time it is shown.
 pub const EVENT_SYMBOLS_SHOWN: &str = "symbols-shown";
@@ -104,6 +105,41 @@ pub fn show_settings(app: &AppHandle) {
     }
 }
 
+/// The first-run introduction (docs/CONCEPT.md, 7). Also opened from the
+/// tray menu later.
+pub fn show_onboarding(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(ONBOARDING) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+        return;
+    }
+    let lang = app.state::<SettingsStore>().get().language;
+    let result =
+        WebviewWindowBuilder::new(app, ONBOARDING, WebviewUrl::App("onboarding.html".into()))
+            .title(labels::for_language(lang).onboarding_title)
+            .inner_size(560.0, 560.0)
+            .resizable(false)
+            .maximizable(false)
+            .center()
+            .focused(true)
+            .build();
+    match result {
+        Ok(window) => {
+            let handle = app.clone();
+            // Closing the window counts as "skip": it does not come back.
+            window.on_window_event(move |event| {
+                if let WindowEvent::Destroyed = event {
+                    handle.state::<AppState>().set_try_field(false);
+                    crate::commands::mark_onboarded(&handle);
+                }
+            });
+            let _ = window.set_focus();
+        }
+        Err(e) => eprintln!("[windows] cannot open onboarding: {e}"),
+    }
+}
+
 /// Re-applies localized window titles after a language change.
 pub fn refresh_titles(app: &AppHandle) {
     let lang = app.state::<SettingsStore>().get().language;
@@ -113,5 +149,8 @@ pub fn refresh_titles(app: &AppHandle) {
     }
     if let Some(w) = app.get_webview_window(SYMBOLS) {
         let _ = w.set_title(l.symbols_title);
+    }
+    if let Some(w) = app.get_webview_window(ONBOARDING) {
+        let _ = w.set_title(l.onboarding_title);
     }
 }

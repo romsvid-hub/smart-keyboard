@@ -31,6 +31,7 @@ export default defineConfig({
         symbols: resolve(__dirname, "symbols.html"),
         hint: resolve(__dirname, "hint.html"),
         settings: resolve(__dirname, "settings.html"),
+        onboarding: resolve(__dirname, "onboarding.html"),
       },
     },
   },

@@ -6,6 +6,7 @@
 //! Stage 4: layout tables and the detector.
 //! Stage 5: live typing (input_listener → typing → hint_window, sound).
 //! Stage 6: caret position, exclusions, selection fix and its hotkey.
+//! Stage 7: first-run introduction (onboarding window).
 
 mod accessibility;
 mod active_app;
@@ -64,6 +65,10 @@ pub fn run() {
             commands::hint_resize,
             commands::detection_status,
             commands::open_input_monitoring_settings,
+            commands::finish_onboarding,
+            commands::set_try_field,
+            commands::request_accessibility,
+            commands::restart_app,
         ])
         .setup(|app| {
             // No Dock icon: the app lives in the menu bar.
@@ -84,6 +89,13 @@ pub fn run() {
             hint_window::create(app.handle())?;
             typing::start(app.handle());
             hotkey::apply(app.handle());
+            if !app
+                .state::<settings::SettingsStore>()
+                .get()
+                .onboarding_completed
+            {
+                windows::show_onboarding(app.handle());
+            }
             Ok(())
         })
         .build(tauri::generate_context!())

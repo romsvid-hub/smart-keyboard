@@ -14,6 +14,7 @@ use crate::windows;
 
 const TRAY_ID: &str = "main";
 const MENU_SETTINGS: &str = "settings";
+const MENU_INTRO: &str = "intro";
 const MENU_PAUSE: &str = "pause";
 const MENU_QUIT: &str = "quit";
 
@@ -23,6 +24,7 @@ pub const EVENT_PAUSED_CHANGED: &str = "paused-changed";
 /// Menu items kept around so their text can change later.
 struct TrayMenu {
     settings: MenuItem<Wry>,
+    intro: MenuItem<Wry>,
     pause: MenuItem<Wry>,
     quit: MenuItem<Wry>,
 }
@@ -50,12 +52,14 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let l = labels::for_language(lang);
 
     let settings = MenuItem::with_id(app, MENU_SETTINGS, l.settings, true, None::<&str>)?;
+    let intro = MenuItem::with_id(app, MENU_INTRO, l.intro, true, None::<&str>)?;
     let pause = MenuItem::with_id(app, MENU_PAUSE, l.pause, true, None::<&str>)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, l.quit, true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
         &[
             &settings,
+            &intro,
             &pause,
             &PredefinedMenuItem::separator(app)?,
             &quit,
@@ -70,6 +74,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             MENU_SETTINGS => windows::show_settings(app),
+            MENU_INTRO => windows::show_onboarding(app),
             MENU_PAUSE => {
                 let paused = !app.state::<AppState>().is_paused();
                 set_paused(app, paused);
@@ -93,6 +98,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 
     app.manage(TrayMenu {
         settings,
+        intro,
         pause,
         quit,
     });
@@ -113,6 +119,7 @@ pub fn refresh(app: &AppHandle) {
 
     if let Some(menu) = app.try_state::<TrayMenu>() {
         let _ = menu.settings.set_text(l.settings);
+        let _ = menu.intro.set_text(l.intro);
         let _ = menu.pause.set_text(if paused { l.resume } else { l.pause });
         let _ = menu.quit.set_text(l.quit);
     }

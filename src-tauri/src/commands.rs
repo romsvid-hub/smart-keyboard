@@ -228,6 +228,53 @@ pub fn detection_status() -> DetectionStatus {
     }
 }
 
+// --- Onboarding (stage 7) ----------------------------------------------
+
+/// Saves that the introduction was seen, once.
+pub fn mark_onboarded(app: &AppHandle) {
+    let store = app.state::<SettingsStore>();
+    let mut settings = store.get();
+    if settings.onboarding_completed {
+        return;
+    }
+    settings.onboarding_completed = true;
+    match store.update(settings) {
+        Ok(saved) => {
+            let _ = app.emit(EVENT_SETTINGS_CHANGED, &saved);
+        }
+        Err(e) => eprintln!("[onboarding] cannot save: {e}"),
+    }
+}
+
+/// "Start" or "Skip": closes the introduction and opens the symbols window.
+#[tauri::command]
+pub fn finish_onboarding(app: AppHandle) {
+    mark_onboarded(&app);
+    app.state::<AppState>().set_try_field(false);
+    if let Some(window) = app.get_webview_window(windows::ONBOARDING) {
+        let _ = window.close();
+    }
+    windows::show_symbols(&app);
+}
+
+/// The "try it" field got or lost focus.
+#[tauri::command]
+pub fn set_try_field(state: State<'_, AppState>, active: bool) {
+    state.set_try_field(active);
+}
+
+/// macOS: the system dialog for Accessibility. Returns whether it is granted.
+#[tauri::command]
+pub fn request_accessibility() -> bool {
+    permissions::request_accessibility()
+}
+
+/// macOS can need a restart before Input Monitoring takes effect.
+#[tauri::command]
+pub fn restart_app(app: AppHandle) {
+    app.restart();
+}
+
 #[tauri::command]
 pub fn open_input_monitoring_settings() {
     crate::input_listener::open_permission_settings();

@@ -143,3 +143,20 @@ Selection fix:
 7. Hotkey with nothing selected while a word hint is on screen: works like a click on the hint.
 8. Hotkey in Telegram (selection not visible to accessibility): the text is fixed through Cmd+C; the clipboard keeps what it had before.
 9. Settings > Fix hotkey > Off: the hotkey does nothing. Settings > Hint after selecting text off: selecting shows no hint, the hotkey still works.
+
+## Onboarding
+
+### Manual check on macOS
+
+To see it again as a new user, set `"onboardingCompleted": false` in `settings.json` (in `~/Library/Application Support/org.smartkeyboard.desktop/`) and restart, or use the tray menu item "Getting started".
+
+1. First launch: the window "Welcome" opens by itself, centered.
+2. Without permissions: both rows show "Allow". "Allow" for Input Monitoring opens System Settings at Privacy & Security > Input Monitoring; "Allow" for Accessibility shows the macOS dialog.
+3. After granting: the rows turn into "✓ Allowed" within two seconds. If Input Monitoring is on but detection did not start, "Restart" appears and restarts the app.
+4. Try it: type `ghbdsn ` in the field. The hint appears with a sound; a click turns the word into `привіт `. Typing anywhere else in our own windows (search, settings) still shows no hints.
+5. "Next" and "Back" move between the 3 screens; the dots show the step; Escape or "Skip" closes the window.
+6. "Start", "Skip" or closing the window: the symbols window opens (not after closing), and the introduction does not come back on the next launch.
+7. Screen 3 shows the hotkey chosen in Settings, or no hotkey sentence when it is off.
+8. Switch the language in Settings while the window is open: texts and the window title follow.
+9. Windows: there is no permissions block; the try field works right away.
+

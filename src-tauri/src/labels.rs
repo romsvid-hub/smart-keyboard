@@ -5,6 +5,8 @@ use crate::settings::Language;
 
 pub struct Labels {
     pub settings: &'static str,
+    pub intro: &'static str,
+    pub onboarding_title: &'static str,
     pub pause: &'static str,
     pub resume: &'static str,
     pub quit: &'static str,
@@ -18,6 +20,8 @@ pub fn for_language(lang: Language) -> Labels {
     match lang {
         Language::Uk => Labels {
             settings: "Налаштування…",
+            intro: "Знайомство з програмою…",
+            onboarding_title: "Ласкаво просимо",
             pause: "Пауза",
             resume: "Відновити",
             quit: "Вийти",
@@ -28,6 +32,8 @@ pub fn for_language(lang: Language) -> Labels {
         },
         Language::En => Labels {
             settings: "Settings…",
+            intro: "Getting started…",
+            onboarding_title: "Welcome",
             pause: "Pause",
             resume: "Resume",
             quit: "Quit",

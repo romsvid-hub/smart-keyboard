@@ -408,7 +408,19 @@ pub fn selected_text() -> Option<String> {
     if let Some(text) = el.attr_string("AXSelectedText") {
         return Some(text);
     }
-    let range = marker_selection(&el)?;
+    if let Some(text) = marker_text(&el) {
+        return Some(text);
+    }
+    // Chromium and Electron may expose text only after being asked once;
+    // the next selection will be readable.
+    if let Some(app) = frontmost_app_element() {
+        wake_accessibility(&app);
+    }
+    None
+}
+
+fn marker_text(el: &Cf) -> Option<String> {
+    let range = marker_selection(el)?;
     el.param_attr("AXStringForTextMarkerRange", &range)?
         .to_string()
 }
