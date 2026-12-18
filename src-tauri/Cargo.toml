@@ -5,7 +5,7 @@ description = "Detects words typed in the wrong keyboard layout and gives quick 
 authors = ["Roman Sviderskyi"]
 license = "MIT"
 edition = "2021"
-rust-version = "1.77.2"
+rust-version = "1.80"
 
 [lib]
 name = "smart_keyboard_lib"

@@ -8,7 +8,9 @@
 mod active_app;
 mod autostart;
 mod commands;
+pub mod detector;
 mod labels;
+pub mod layout;
 mod permissions;
 mod recent;
 mod settings;
@@ -27,7 +29,10 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             windows::show_symbols(app);
         }))
-        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            None,
+        ))
         .plugin(tauri_plugin_positioner::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .invoke_handler(tauri::generate_handler![

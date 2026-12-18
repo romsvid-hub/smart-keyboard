@@ -17,3 +17,6 @@ Thumbs.db
 
 # Local env
 *.local
+
+# Downloaded corpora (scripts/build-models.mjs)
+.cache/
