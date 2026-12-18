@@ -53,6 +53,12 @@ const AX_TIMEOUT: f32 = 0.25;
 #[link(name = "ApplicationServices", kind = "framework")]
 extern "C" {
     fn AXUIElementCreateSystemWide() -> CFTypeRef;
+    fn AXUIElementCreateApplication(pid: i32) -> CFTypeRef;
+    fn AXUIElementSetAttributeValue(
+        element: CFTypeRef,
+        attribute: CFTypeRef,
+        value: CFTypeRef,
+    ) -> i32;
     fn AXUIElementSetMessagingTimeout(element: CFTypeRef, timeout: f32) -> i32;
     fn AXUIElementCopyAttributeValue(
         element: CFTypeRef,
@@ -72,6 +78,7 @@ extern "C" {
 
 #[link(name = "CoreFoundation", kind = "framework")]
 extern "C" {
+    static kCFBooleanTrue: CFTypeRef;
     fn CFRelease(cf: CFTypeRef);
     fn CFGetTypeID(cf: CFTypeRef) -> usize;
     fn CFStringGetTypeID() -> usize;
@@ -180,6 +187,21 @@ impl Cf {
     fn attr_string(&self, name: &str) -> Option<String> {
         self.attr(name)?.to_string()
     }
+
+    /// Copies a parameterized attribute of an AXUIElement.
+    fn param_attr(&self, name: &str, param: &Cf) -> Option<Cf> {
+        let key = Cf::string(name)?;
+        let mut value: CFTypeRef = std::ptr::null();
+        // SAFETY: valid element, key and parameter; out pointer to a local.
+        let err = unsafe {
+            AXUIElementCopyParameterizedAttributeValue(self.0, key.0, param.0, &mut value)
+        };
+        if err == 0 {
+            Cf::new(value)
+        } else {
+            None
+        }
+    }
 }
 
 fn system_wide() -> Option<Cf> {
@@ -191,8 +213,54 @@ fn system_wide() -> Option<Cf> {
     Some(sys)
 }
 
+/// Chromium and Electron apps build their accessibility tree only when
+/// asked. AXManualAccessibility asks for it without the side effects of
+/// AXEnhancedUserInterface; other apps ignore it.
+fn wake_accessibility(app: &Cf) {
+    use std::sync::Mutex;
+    static DONE: Mutex<Vec<i32>> = Mutex::new(Vec::new());
+    let Some(pid) = NSWorkspace::sharedWorkspace()
+        .frontmostApplication()
+        .map(|a| a.processIdentifier())
+    else {
+        return;
+    };
+    let mut done = DONE.lock().unwrap_or_else(|e| e.into_inner());
+    if done.contains(&pid) {
+        return;
+    }
+    done.push(pid);
+    if let Some(key) = Cf::string("AXManualAccessibility") {
+        // SAFETY: valid element, key and a static CFBoolean.
+        unsafe { AXUIElementSetAttributeValue(app.0, key.0, kCFBooleanTrue) };
+    }
+}
+
+fn frontmost_app_element() -> Option<Cf> {
+    let pid = NSWorkspace::sharedWorkspace()
+        .frontmostApplication()?
+        .processIdentifier();
+    // SAFETY: plain constructor.
+    let app = Cf::new(unsafe { AXUIElementCreateApplication(pid) })?;
+    // SAFETY: valid element.
+    unsafe { AXUIElementSetMessagingTimeout(app.0, AX_TIMEOUT) };
+    Some(app)
+}
+
 fn focused_element() -> Option<Cf> {
-    system_wide()?.attr("AXFocusedUIElement")
+    if let Some(el) = system_wide()?.attr("AXFocusedUIElement") {
+        return Some(el);
+    }
+    // Ask the app in front directly, after waking its accessibility tree.
+    let app = frontmost_app_element()?;
+    wake_accessibility(&app);
+    app.attr("AXFocusedUIElement")
+}
+
+/// Web content (Safari, Chrome, Electron) reports its selection as a
+/// "text marker range" instead of a plain range.
+fn marker_selection(el: &Cf) -> Option<Cf> {
+    el.attr("AXSelectedTextMarkerRange")
 }
 
 fn is_secure_field(el: &Cf) -> bool {
@@ -297,9 +365,12 @@ pub fn caret_rect() -> Option<Rect> {
     if is_secure_field(&el) {
         return None;
     }
-    let sel = el
-        .attr("AXSelectedTextRange")?
-        .ax_value::<CFRange>(AX_RANGE)?;
+    let Some(sel) = el
+        .attr("AXSelectedTextRange")
+        .and_then(|v| v.ax_value::<CFRange>(AX_RANGE))
+    else {
+        return marker_bounds(&el);
+    };
     // A selection: its own bounds.
     if sel.length > 0 {
         return bounds_for(&el, sel).map(to_rect);
@@ -322,10 +393,22 @@ pub fn caret_rect() -> Option<Rect> {
     bounds_for(&el, sel).map(to_rect)
 }
 
+fn marker_bounds(el: &Cf) -> Option<Rect> {
+    let range = marker_selection(el)?;
+    el.param_attr("AXBoundsForTextMarkerRange", &range)?
+        .ax_value::<CGRect>(AX_RECT)
+        .map(to_rect)
+}
+
 pub fn selected_text() -> Option<String> {
     let el = focused_element()?;
     if is_secure_field(&el) {
         return None;
     }
-    el.attr_string("AXSelectedText")
+    if let Some(text) = el.attr_string("AXSelectedText") {
+        return Some(text);
+    }
+    let range = marker_selection(&el)?;
+    el.param_attr("AXStringForTextMarkerRange", &range)?
+        .to_string()
 }

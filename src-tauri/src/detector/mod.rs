@@ -174,6 +174,24 @@ pub fn check(typed: &str, typed_lang: Lang, alt: Option<&str>) -> Verdict {
     }
 }
 
+/// How plausible a word is in `lang` (average log-probability per
+/// character) and whether it is a known word. Punctuation around the word
+/// is ignored. None when nothing is left. Used to judge whole phrases.
+pub fn word_score(word: &str, lang: Lang) -> Option<(f64, bool)> {
+    let n = normalize(word);
+    let core = n.trim_matches(|c: char| !(c.is_alphanumeric() || c == '\''));
+    if core.is_empty() {
+        return None;
+    }
+    let m = model(lang);
+    let score = if m.is_valid(core) {
+        m.score(core)
+    } else {
+        INVALID_SCORE
+    };
+    Some((score, m.is_known(core)))
+}
+
 /// Loads both models now instead of on the first word.
 pub fn warm_up() {
     LazyLock::force(&UK);

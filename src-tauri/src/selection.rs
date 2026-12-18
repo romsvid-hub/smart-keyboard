@@ -98,6 +98,42 @@ fn check_token(token: &str, lang: Lang, pair: &LayoutPair) -> Option<String> {
     }
 }
 
+/// Minimum letters in a run before the phrase check is trusted.
+const PHRASE_MIN_CHARS: usize = 8;
+/// How much more plausible, per character, the converted phrase must be.
+const PHRASE_MARGIN: f64 = 1.0;
+
+/// Judges all tokens of one script together: short words that are never
+/// flagged alone ("z", "yf") still count here. True when the same keys in
+/// the other layout read clearly better as a whole.
+fn phrase_wrong(parts: &[&str], scripts: &[Option<Lang>], lang: Lang, pair: &LayoutPair) -> bool {
+    let (mut typed_sum, mut alt_sum, mut chars) = (0.0, 0.0, 0usize);
+    let (mut typed_known, mut alt_known) = (0usize, 0usize);
+    for (part, s) in parts.iter().zip(scripts) {
+        if *s != Some(lang) {
+            continue;
+        }
+        let Some(alt) = pair.convert(part, lang) else {
+            continue;
+        };
+        let (Some((ts, tk)), Some((as_, ak))) = (
+            detector::word_score(part, lang),
+            detector::word_score(&alt, lang.other()),
+        ) else {
+            continue;
+        };
+        let n = part.chars().count();
+        typed_sum += ts * n as f64;
+        alt_sum += as_ * n as f64;
+        chars += n;
+        typed_known += usize::from(tk);
+        alt_known += usize::from(ak);
+    }
+    chars >= PHRASE_MIN_CHARS
+        && (alt_sum - typed_sum) / chars as f64 >= PHRASE_MARGIN
+        && alt_known > typed_known
+}
+
 /// The corrected text, or None when nothing should change.
 pub fn fix(text: &str, pair: &LayoutPair, force: bool) -> Option<String> {
     let parts = tokens(text);
@@ -125,6 +161,10 @@ pub fn fix(text: &str, pair: &LayoutPair, force: bool) -> Option<String> {
         } else {
             (Lang::Uk, wrong_uk, all_uk)
         }
+    } else if phrase_wrong(&parts, &scripts, Lang::En, pair) {
+        (Lang::En, all_en, all_en)
+    } else if phrase_wrong(&parts, &scripts, Lang::Uk, pair) {
+        (Lang::Uk, all_uk, all_uk)
     } else if force && all_uk + all_en > 0 {
         if all_en >= all_uk {
             (Lang::En, 0, all_en)
@@ -134,7 +174,7 @@ pub fn fix(text: &str, pair: &LayoutPair, force: bool) -> Option<String> {
     } else {
         return None;
     };
-    let convert_all = force || wrong * 2 >= all;
+    let convert_all = force || wrong * 2 >= all || phrase_wrong(&parts, &scripts, dominant, pair);
 
     let mut out = String::with_capacity(text.len());
     for ((part, s), check) in parts.iter().zip(&scripts).zip(&checks) {
@@ -217,6 +257,24 @@ mod tests {
         assert_eq!(fixed("nb"), None);
         assert_eq!(fix("nb", &pair(), true).as_deref(), Some("ти"));
         assert_eq!(fix("123", &pair(), true), None);
+    }
+
+    #[test]
+    fn judges_whole_sentences() {
+        // Each word alone is too short or too unsure to be flagged.
+        assert_eq!(fixed("z nen s nb nfv").as_deref(), Some("я тут і ти там"));
+        assert_eq!(
+            fixed("Ghbdsn, zr cghfdb? Dct lj,ht").as_deref(),
+            Some("Привіт, як справи? Все добре")
+        );
+        assert_eq!(
+            fixed("руддщ, рщц фку нщг").as_deref(),
+            Some("hello, how are you")
+        );
+        // Real sentences stay as they are.
+        assert_eq!(fixed("so it is in the box"), None);
+        assert_eq!(fixed("я тут і ти там"), None);
+        assert_eq!(fixed("ok, see you at 5"), None);
     }
 
     #[test]

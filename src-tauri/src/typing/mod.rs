@@ -489,7 +489,8 @@ fn check_selection(app: &AppHandle, pair: &LayoutPair) {
     }
     // Only lengths are logged, never the text.
     let Some(text) = accessibility::selected_text() else {
-        eprintln!("[selection] the app does not expose its selection");
+        let app = accessibility::focus().app_id.unwrap_or_default();
+        eprintln!("[selection] {app} does not expose its selection");
         return;
     };
     if !accessibility::usable_selection(&text) {
