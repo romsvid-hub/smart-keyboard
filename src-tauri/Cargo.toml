@@ -1,0 +1,26 @@
+[package]
+name = "smart-keyboard"
+version = "0.1.0"
+description = "Detects words typed in the wrong keyboard layout and gives quick access to hard-to-type symbols."
+authors = ["Roman Sviderskyi"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.77.2"
+
+[lib]
+name = "smart_keyboard_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
