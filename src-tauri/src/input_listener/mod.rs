@@ -19,6 +19,12 @@ mod win;
 /// the listener can skip them. macOS: kCGEventSourceUserData; Windows: dwExtraInfo.
 pub const INJECTED_MARK: i64 = 0x534B_4B42; // "SKKB"
 
+/// The K key: macOS kVK_ANSI_K, Windows scan code.
+#[cfg(not(windows))]
+pub const KEY_K: u16 = 40;
+#[cfg(windows)]
+pub const KEY_K: u16 = 0x25;
+
 /// Keys that matter for word boundaries but produce no character.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Special {
@@ -37,12 +43,17 @@ pub struct RawKey {
     pub caps_lock: bool,
     /// Cmd, Ctrl, Option/Alt or Win held: a shortcut, not text.
     pub modifier: bool,
+    /// Control held (both fix hotkeys use Ctrl+K).
+    pub ctrl: bool,
     pub special: Option<Special>,
     /// Character the OS produced (macOS). None on Windows: derived from the
     /// layout tables instead, because ToUnicodeEx must not run in the hook.
     pub ch: Option<char>,
     /// Active layout id (Windows HKL). None on macOS.
     pub layout_id: Option<String>,
+    /// A key that usually changes the selection: Shift with arrows,
+    /// Home/End, Page Up/Down, or Cmd+A / Ctrl+A.
+    pub selects: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -51,6 +62,11 @@ pub enum RawEvent {
     /// Any mouse button pressed. macOS: global points, top-left origin.
     /// Windows: physical pixels.
     MouseDown {
+        x: f64,
+        y: f64,
+    },
+    /// Left button released: a drag or a double click may have selected text.
+    MouseUp {
         x: f64,
         y: f64,
     },

@@ -6,6 +6,7 @@ import type { Locale } from "./i18n/index.svelte";
 
 export type CorrectionMode = "manual" | "auto";
 export type SymbolAction = "copy" | "paste";
+export type FixHotkey = "ctrlAltK" | "ctrlShiftK" | "off";
 
 export interface Settings {
   language: Locale;
@@ -15,6 +16,8 @@ export interface Settings {
   soundVolume: number;
   correctionMode: CorrectionMode;
   symbolAction: SymbolAction;
+  selectionFix: boolean;
+  fixHotkey: FixHotkey;
   disableInDevApps: boolean;
   pauseInFullscreen: boolean;
   excludedApps: string[];

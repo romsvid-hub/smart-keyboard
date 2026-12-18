@@ -18,8 +18,8 @@ use ::windows::Win32::UI::Input::KeyboardAndMouse::{
 use ::windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, DispatchMessageW, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId,
     SetWindowsHookExW, TranslateMessage, HC_ACTION, KBDLLHOOKSTRUCT, LLKHF_INJECTED, MSG,
-    MSLLHOOKSTRUCT, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_LBUTTONDOWN, WM_MBUTTONDOWN,
-    WM_RBUTTONDOWN, WM_SYSKEYDOWN,
+    MSLLHOOKSTRUCT, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP,
+    WM_MBUTTONDOWN, WM_RBUTTONDOWN, WM_SYSKEYDOWN,
 };
 
 use super::{RawEvent, RawKey, Special, INJECTED_MARK};
@@ -43,6 +43,16 @@ fn special(vk: VIRTUAL_KEY) -> Option<Special> {
     }
 }
 
+fn moves_caret(vk: VIRTUAL_KEY) -> bool {
+    matches!(
+        vk,
+        VK_LEFT | VK_RIGHT | VK_UP | VK_DOWN | VK_HOME | VK_END | VK_PRIOR | VK_NEXT
+    )
+}
+
+/// The A key: virtual key codes for letters are their ASCII codes.
+const VK_A: VIRTUAL_KEY = VIRTUAL_KEY(0x41);
+
 fn foreground_layout() -> Option<String> {
     // SAFETY: no preconditions.
     unsafe {
@@ -61,21 +71,22 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
         let ours = kb.flags.contains(LLKHF_INJECTED) && kb.dwExtraInfo == INJECTED_MARK as usize;
         if let (false, Some(tx)) = (ours, TX.get()) {
             let vk = VIRTUAL_KEY(kb.vkCode as u16);
+            let shift = pressed(VK_SHIFT);
+            let ctrl = pressed(VK_CONTROL);
             super::send(
                 tx,
                 RawEvent::Key(RawKey {
                     code: kb.scanCode as u16,
-                    shift: pressed(VK_SHIFT),
+                    shift,
                     // SAFETY: no preconditions. The low bit is the toggle state.
                     caps_lock: unsafe { GetKeyState(VK_CAPITAL.0 as i32) } & 1 != 0,
-                    modifier: pressed(VK_CONTROL)
-                        || pressed(VK_MENU)
-                        || pressed(VK_LWIN)
-                        || pressed(VK_RWIN),
+                    modifier: ctrl || pressed(VK_MENU) || pressed(VK_LWIN) || pressed(VK_RWIN),
+                    ctrl,
                     special: special(vk),
                     // Space has no entry in the layout tables.
                     ch: (vk == VK_SPACE).then_some(' '),
                     layout_id: foreground_layout(),
+                    selects: (shift && moves_caret(vk)) || (ctrl && vk == VK_A),
                 }),
             );
         }
@@ -86,17 +97,22 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
 
 unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     let msg = wparam.0 as u32;
-    if code == HC_ACTION as i32 && matches!(msg, WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN) {
+    if code == HC_ACTION as i32
+        && matches!(
+            msg,
+            WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_LBUTTONUP
+        )
+    {
         // SAFETY: for WH_MOUSE_LL, lparam points to an MSLLHOOKSTRUCT.
         let m = unsafe { &*(lparam.0 as *const MSLLHOOKSTRUCT) };
+        let (x, y) = (m.pt.x as f64, m.pt.y as f64);
         if let Some(tx) = TX.get() {
-            super::send(
-                tx,
-                RawEvent::MouseDown {
-                    x: m.pt.x as f64,
-                    y: m.pt.y as f64,
-                },
-            );
+            let event = if msg == WM_LBUTTONUP {
+                RawEvent::MouseUp { x, y }
+            } else {
+                RawEvent::MouseDown { x, y }
+            };
+            super::send(tx, event);
         }
     }
     // SAFETY: always pass the event on unchanged.

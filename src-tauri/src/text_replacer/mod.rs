@@ -11,7 +11,7 @@
 //! Stage 5: replacing the word just typed (Backspace x N, then the
 //! corrected text as Unicode key events, marked so our listener skips them).
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::active_app;
 use crate::permissions;
@@ -89,6 +89,58 @@ pub fn replace_before_caret(erase: usize, text: &str) -> Result<(), PasteError> 
         std::thread::sleep(FOCUS_SETTLE);
     }
     platform::replace_before_caret(erase, text).map_err(PasteError::Failed)
+}
+
+/// Waits until the user lets go of the hotkey modifiers, so our synthetic
+/// keys are not read as shortcuts (Ctrl+Alt+letter).
+pub fn wait_modifiers_released(timeout: Duration) -> bool {
+    let start = Instant::now();
+    while platform::modifiers_down() {
+        if start.elapsed() > timeout {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(15));
+    }
+    true
+}
+
+/// How long the app gets to answer Cmd+C / Ctrl+C.
+const COPY_TIMEOUT: Duration = Duration::from_millis(400);
+
+/// Reads the selection of the app in front through the clipboard
+/// (Cmd+C / Ctrl+C) and puts the previous clipboard back. Fallback for apps
+/// that do not expose the selection through accessibility.
+pub fn copy_selection() -> Option<String> {
+    if !permissions::accessibility_trusted() {
+        return None;
+    }
+    let saved = platform::Clipboard::save();
+    let before = platform::Clipboard::change_count();
+    platform::send_copy_shortcut().ok()?;
+    let start = Instant::now();
+    while platform::Clipboard::change_count() == before {
+        if start.elapsed() > COPY_TIMEOUT {
+            // Nothing selected: the app left the clipboard alone.
+            return None;
+        }
+        std::thread::sleep(Duration::from_millis(15));
+    }
+    let text = platform::Clipboard::read_text();
+    saved.restore();
+    text
+}
+
+/// Longer replacements are pasted instead of typed key by key.
+const TYPE_LIMIT: usize = 200;
+
+/// Replaces the selection in the remembered app with `text`. Typing over a
+/// selection replaces it in every app. Blocking: call off the main thread.
+pub fn replace_selection(text: &str) -> Result<(), PasteError> {
+    if text.chars().count() > TYPE_LIMIT {
+        paste_into_previous_app(text, || {})
+    } else {
+        replace_before_caret(0, text)
+    }
 }
 
 /// Puts text on the clipboard (fallback when replacing is not safe).

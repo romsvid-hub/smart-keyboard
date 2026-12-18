@@ -93,7 +93,7 @@ The listener needs two permissions. In development they belong to the terminal a
 Steps:
 
 1. Open Notes or TextEdit. Switch to the English layout and type `ghbdsn ` (with the space).
-2. A short sound plays and the hint `ghbdsn → привіт` appears near the mouse pointer. Typing goes on in Notes: the hint never takes focus.
+2. A short sound plays and the hint `ghbdsn → привіт` appears under the text caret (near the mouse pointer in apps that do not report the caret). Typing goes on in Notes: the hint never takes focus.
 3. Click the hint. The word becomes `привіт ` and the caret stays after it.
 4. Type `ghbdsn ` again, then type one more letter, then click the hint. The text is not changed; "Copied" appears and `привіт` is on the clipboard.
 5. Type `ghbdsn ` and wait: the hint goes away after about 4 seconds. Type `ghbdsn ` and keep typing a next word: the hint goes away at the end of that word.
@@ -102,3 +102,44 @@ Steps:
 8. Settings > Correction > Automatic: `ghbdsn ` is replaced right away and the hint says "Fixed".
 9. Pause from the tray menu: no hints and no sound.
 10. A password field (for example the Mac login dialog or a website password): macOS turns on Secure Input, and the listener receives nothing.
+
+## Caret, exclusions and selection fix
+
+### Automated
+
+- `src-tauri/src/selection.rs`: whole sentences in the wrong layout, one wrong word in a correct sentence, short words that follow the sentence, punctuation, line breaks, correct text left alone, hotkey mode.
+- `src-tauri/src/exclusions.rs`: password fields, our own windows, terminals and code editors, full-screen apps, the user's list (case and `*` prefix).
+- `src-tauri/src/hint_window.rs`: hint placement under the caret, above it near the screen bottom, inside the screen, on a second display.
+
+### Manual check on macOS
+
+Needs Accessibility as well as Input Monitoring (see above).
+
+Caret position. Type `ghbdsn ` in each app; the hint should sit under the word:
+
+| App | Expected |
+| --- | --- |
+| Notes, TextEdit, Mail | under the caret |
+| Safari (a text field, a `contenteditable` editor) | under the caret |
+| Chrome, Edge, Firefox | under the caret, or near the mouse if the browser does not report it |
+| Telegram, Slack, other Electron apps | near the mouse (known limitation) |
+
+Exclusions:
+
+1. Terminal, iTerm, VS Code: no hints (Settings > Advanced > Terminals and code editors is on). Turn the switch off: hints appear there too.
+2. Add `com.apple.TextEdit` to Excluded apps: no hints in TextEdit. Remove it: hints are back.
+3. Typing in the Smart Keyboard search field or settings: no hints.
+4. A password field in Safari: no hints and nothing is read.
+5. A full-screen game or video: no hints. A full-screen Notes window: hints still appear (a text field has focus).
+
+Selection fix:
+
+1. In Notes type `ghbdsn yf dct` with the space key, ignore the hint, then select the text with the mouse. After a moment the hint `ghbdsn yf dct → привіт на все` appears under the selection, without a sound.
+2. Click it: the selection is replaced by `привіт на все`.
+3. Select a normal sentence (`привіт як справи`): no hint.
+4. Double-click a single wrong word, Shift+arrows, Cmd+A: each shows the hint.
+5. Select wrong text, then press an arrow key or click elsewhere: the hint disappears. If it was still visible, a click copies the fix instead of replacing.
+6. Hotkey ⌃⌥K with wrong text selected: the text is fixed at once and "Fixed" appears.
+7. Hotkey with nothing selected while a word hint is on screen: works like a click on the hint.
+8. Hotkey in Telegram (selection not visible to accessibility): the text is fixed through Cmd+C; the clipboard keeps what it had before.
+9. Settings > Fix hotkey > Off: the hotkey does nothing. Settings > Hint after selecting text off: selecting shows no hint, the hotkey still works.

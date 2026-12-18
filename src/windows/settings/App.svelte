@@ -11,6 +11,9 @@
   import Switch from "../../lib/components/Switch.svelte";
   import Segmented from "../../lib/components/Segmented.svelte";
 
+  // Shortcut labels follow the platform conventions.
+  const isMac = navigator.userAgent.includes("Mac");
+
   type Tab = "general" | "advanced";
   const tabs: Tab[] = ["general", "advanced"];
 
@@ -230,6 +233,38 @@
               { value: "paste", label: t("settings.symbolAction.paste") },
             ]}
             onchange={(symbolAction) => update({ symbolAction })}
+          />
+        </div>
+      </section>
+
+      <section class="group">
+        <div class="row">
+          <div class="text">
+            <span class="label" id="lbl-selection">{t("settings.selectionFix")}</span>
+            <span class="hint" id="hint-selection">{t("settings.selectionFix.hint")}</span>
+          </div>
+          <Switch
+            labelledby="lbl-selection"
+            describedby="hint-selection"
+            checked={settings.selectionFix}
+            onchange={(selectionFix) => update({ selectionFix })}
+          />
+        </div>
+        <div class="row stacked">
+          <div class="text">
+            <span class="label" id="lbl-hotkey">{t("settings.fixHotkey")}</span>
+            <span class="hint" id="hint-hotkey">{t("settings.fixHotkey.hint")}</span>
+          </div>
+          <Segmented
+            labelledby="lbl-hotkey"
+            describedby="hint-hotkey"
+            value={settings.fixHotkey}
+            options={[
+              { value: "ctrlAltK", label: isMac ? "⌃⌥K" : "Ctrl+Alt+K" },
+              { value: "ctrlShiftK", label: isMac ? "⌃⇧K" : "Ctrl+Shift+K" },
+              { value: "off", label: t("settings.fixHotkey.off") },
+            ]}
+            onchange={(fixHotkey) => update({ fixHotkey })}
           />
         </div>
       </section>

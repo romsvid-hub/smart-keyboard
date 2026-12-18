@@ -47,6 +47,17 @@ impl Clipboard {
         Ok(pb.changeCount())
     }
 
+    pub fn change_count() -> isize {
+        NSPasteboard::generalPasteboard().changeCount()
+    }
+
+    pub fn read_text() -> Option<String> {
+        let pb = NSPasteboard::generalPasteboard();
+        // SAFETY: NSPasteboardTypeString is a constant provided by AppKit.
+        pb.stringForType(unsafe { NSPasteboardTypeString })
+            .map(|s| s.to_string())
+    }
+
     pub fn unchanged_since(marker: isize) -> bool {
         NSPasteboard::generalPasteboard().changeCount() == marker
     }
@@ -72,19 +83,40 @@ impl Clipboard {
     }
 }
 
-fn post_key(source: Option<&CGEventSource>, key_down: bool) -> Result<(), String> {
+/// kVK_ANSI_C
+const KEY_C: u16 = 8;
+
+fn post_key(source: Option<&CGEventSource>, key: u16, key_down: bool) -> Result<(), String> {
     let event =
-        CGEvent::new_keyboard_event(source, KEY_V, key_down).ok_or("cannot create a key event")?;
+        CGEvent::new_keyboard_event(source, key, key_down).ok_or("cannot create a key event")?;
     CGEvent::set_flags(Some(&event), CGEventFlags::MaskCommand);
     CGEvent::post(CGEventTapLocation::HIDEventTap, Some(&event));
     Ok(())
 }
 
-pub fn send_paste_shortcut() -> Result<(), String> {
+fn send_cmd(key: u16) -> Result<(), String> {
     let source = CGEventSource::new(CGEventSourceStateID::HIDSystemState);
-    post_key(source.as_deref(), true)?;
-    post_key(source.as_deref(), false)?;
+    post_key(source.as_deref(), key, true)?;
+    post_key(source.as_deref(), key, false)?;
     Ok(())
+}
+
+pub fn send_paste_shortcut() -> Result<(), String> {
+    send_cmd(KEY_V)
+}
+
+pub fn send_copy_shortcut() -> Result<(), String> {
+    send_cmd(KEY_C)
+}
+
+/// True while Cmd, Ctrl, Option or Shift is held.
+pub fn modifiers_down() -> bool {
+    CGEventSource::flags_state(CGEventSourceStateID::HIDSystemState).intersects(
+        CGEventFlags::MaskCommand
+            | CGEventFlags::MaskControl
+            | CGEventFlags::MaskAlternate
+            | CGEventFlags::MaskShift,
+    )
 }
 
 /// kVK_Delete: the Backspace key.

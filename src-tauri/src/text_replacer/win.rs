@@ -10,8 +10,9 @@ use ::windows::Win32::System::DataExchange::{
 };
 use ::windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
 use ::windows::Win32::UI::Input::KeyboardAndMouse::{
-    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP,
-    KEYEVENTF_UNICODE, VIRTUAL_KEY, VK_BACK, VK_CONTROL, VK_V,
+    GetAsyncKeyState, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS,
+    KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, VIRTUAL_KEY, VK_BACK, VK_C, VK_CONTROL, VK_LWIN, VK_MENU,
+    VK_RWIN, VK_SHIFT, VK_V,
 };
 
 const CF_UNICODETEXT: u32 = 13;
@@ -91,6 +92,15 @@ impl Clipboard {
         Ok(unsafe { GetClipboardSequenceNumber() } as isize)
     }
 
+    pub fn change_count() -> isize {
+        // SAFETY: no preconditions.
+        unsafe { GetClipboardSequenceNumber() as isize }
+    }
+
+    pub fn read_text() -> Option<String> {
+        read_text()
+    }
+
     pub fn unchanged_since(marker: isize) -> bool {
         // SAFETY: no preconditions.
         unsafe { GetClipboardSequenceNumber() as isize == marker }
@@ -122,11 +132,27 @@ fn key(vk: VIRTUAL_KEY, up: bool) -> INPUT {
     }
 }
 
+/// True while Ctrl, Alt, Shift or Win is held.
+pub fn modifiers_down() -> bool {
+    [VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN]
+        .iter()
+        // SAFETY: no preconditions.
+        .any(|vk| unsafe { GetAsyncKeyState(vk.0 as i32) } < 0)
+}
+
 pub fn send_paste_shortcut() -> Result<(), String> {
+    send_ctrl(VK_V)
+}
+
+pub fn send_copy_shortcut() -> Result<(), String> {
+    send_ctrl(VK_C)
+}
+
+fn send_ctrl(vk: VIRTUAL_KEY) -> Result<(), String> {
     let inputs = [
         key(VK_CONTROL, false),
-        key(VK_V, false),
-        key(VK_V, true),
+        key(vk, false),
+        key(vk, true),
         key(VK_CONTROL, true),
     ];
     // SAFETY: well-formed INPUT array.

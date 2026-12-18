@@ -32,6 +32,14 @@ fn special(code: u16) -> Option<Special> {
     }
 }
 
+/// Arrows, Home, End, Page Up, Page Down (kVK_*).
+fn moves_caret(code: u16) -> bool {
+    matches!(code, 115 | 116 | 119 | 121 | 123..=126)
+}
+
+/// kVK_ANSI_A
+const KEY_A: u16 = 0;
+
 fn mask(t: CGEventType) -> CGEventMask {
     1 << t.0
 }
@@ -64,6 +72,8 @@ unsafe extern "C-unwind" fn callback(
         let code =
             CGEvent::integer_value_field(Some(ev), CGEventField::KeyboardEventKeycode) as u16;
         let flags = CGEvent::flags(Some(ev));
+        let shift = flags.contains(CGEventFlags::MaskShift);
+        let command = flags.contains(CGEventFlags::MaskCommand);
         let mut buf = [0u16; 4];
         let mut len = 0;
         // SAFETY: valid buffer and length pointer.
@@ -80,21 +90,28 @@ unsafe extern "C-unwind" fn callback(
             tx,
             RawEvent::Key(RawKey {
                 code,
-                shift: flags.contains(CGEventFlags::MaskShift),
+                shift,
                 caps_lock: flags.contains(CGEventFlags::MaskAlphaShift),
                 modifier: flags.intersects(
                     CGEventFlags::MaskCommand
                         | CGEventFlags::MaskControl
                         | CGEventFlags::MaskAlternate,
                 ),
+                ctrl: flags.contains(CGEventFlags::MaskControl),
                 special: special(code),
                 ch,
                 layout_id: None,
+                selects: (shift && moves_caret(code)) || (command && code == KEY_A),
             }),
         );
     } else {
         let p = CGEvent::location(Some(ev));
-        super::send(tx, RawEvent::MouseDown { x: p.x, y: p.y });
+        let event = if ty == CGEventType::LeftMouseUp {
+            RawEvent::MouseUp { x: p.x, y: p.y }
+        } else {
+            RawEvent::MouseDown { x: p.x, y: p.y }
+        };
+        super::send(tx, event);
     }
     // Listen-only tap: the return value is ignored, the event passes unchanged.
     event.as_ptr()
@@ -108,6 +125,7 @@ fn run(tx: Sender<RawEvent>) {
     let user_info = Box::into_raw(Box::new(tx)) as *mut c_void;
     let events = mask(CGEventType::KeyDown)
         | mask(CGEventType::LeftMouseDown)
+        | mask(CGEventType::LeftMouseUp)
         | mask(CGEventType::RightMouseDown)
         | mask(CGEventType::OtherMouseDown);
     let mut warned = false;

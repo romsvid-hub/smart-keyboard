@@ -5,17 +5,22 @@
 //! Stage 3: symbols popover with copy / paste and recent symbols.
 //! Stage 4: layout tables and the detector.
 //! Stage 5: live typing (input_listener → typing → hint_window, sound).
+//! Stage 6: caret position, exclusions, selection fix and its hotkey.
 
+mod accessibility;
 mod active_app;
 mod autostart;
 mod commands;
 pub mod detector;
+mod exclusions;
 mod hint_window;
+mod hotkey;
 mod input_listener;
 mod labels;
 pub mod layout;
 mod permissions;
 mod recent;
+mod selection;
 mod settings;
 mod sound;
 mod state;
@@ -40,6 +45,7 @@ pub fn run() {
         ))
         .plugin(tauri_plugin_positioner::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
             commands::save_settings,
@@ -77,6 +83,7 @@ pub fn run() {
             windows::refresh_titles(app.handle());
             hint_window::create(app.handle())?;
             typing::start(app.handle());
+            hotkey::apply(app.handle());
             Ok(())
         })
         .build(tauri::generate_context!())

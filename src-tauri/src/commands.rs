@@ -4,6 +4,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
 use crate::autostart;
+use crate::hotkey;
 use crate::permissions;
 use crate::recent::{self, RecentStore};
 use crate::settings::{Settings, SettingsStore};
@@ -30,6 +31,9 @@ pub fn save_settings(
 
     if old.launch_at_login != saved.launch_at_login {
         autostart::apply(&app, saved.launch_at_login);
+    }
+    if old.fix_hotkey != saved.fix_hotkey {
+        hotkey::apply(&app);
     }
     if old.language != saved.language {
         tray::refresh(&app);

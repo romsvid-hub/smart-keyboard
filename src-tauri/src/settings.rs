@@ -45,6 +45,28 @@ pub enum SymbolAction {
     Paste,
 }
 
+/// Global shortcut that fixes the selected text (or the shown hint).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum FixHotkey {
+    /// Ctrl+Option+K on macOS, Ctrl+Alt+K on Windows (default).
+    #[default]
+    CtrlAltK,
+    CtrlShiftK,
+    Off,
+}
+
+impl FixHotkey {
+    /// Accelerator string for the global shortcut plugin.
+    pub fn accelerator(self) -> Option<&'static str> {
+        match self {
+            FixHotkey::CtrlAltK => Some("Control+Alt+KeyK"),
+            FixHotkey::CtrlShiftK => Some("Control+Shift+KeyK"),
+            FixHotkey::Off => None,
+        }
+    }
+}
+
 /// All user-facing settings. Defaults follow docs/CONCEPT.md, section 6.
 ///
 /// `#[serde(default)]` lets older or partial files load: missing fields
@@ -60,6 +82,9 @@ pub struct Settings {
     pub sound_volume: u8,
     pub correction_mode: CorrectionMode,
     pub symbol_action: SymbolAction,
+    /// Show the hint after text in the wrong layout is selected.
+    pub selection_fix: bool,
+    pub fix_hotkey: FixHotkey,
 
     // Advanced
     /// Detection is off in terminals and code editors.
@@ -82,6 +107,8 @@ impl Default for Settings {
             sound_volume: 30,
             correction_mode: CorrectionMode::Manual,
             symbol_action: SymbolAction::Copy,
+            selection_fix: true,
+            fix_hotkey: FixHotkey::CtrlAltK,
             disable_in_dev_apps: true,
             pause_in_fullscreen: true,
             excluded_apps: Vec::new(),
@@ -200,6 +227,8 @@ mod tests {
         assert!(s.sound_enabled);
         assert_eq!(s.correction_mode, CorrectionMode::Manual);
         assert_eq!(s.symbol_action, SymbolAction::Copy);
+        assert!(s.selection_fix);
+        assert_eq!(s.fix_hotkey, FixHotkey::CtrlAltK);
         assert!(s.disable_in_dev_apps);
         assert!(s.pause_in_fullscreen);
         assert!(s.excluded_apps.is_empty());
