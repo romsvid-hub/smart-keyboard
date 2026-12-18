@@ -6,7 +6,7 @@
 npm test                 # frontend: symbol search
 npm run check            # Svelte and TypeScript types
 cd src-tauri
-cargo test               # Rust: settings, recent symbols, layouts, detector
+cargo test               # Rust: settings, recent symbols, layouts, detector, typing, selection
 cargo clippy --all-targets
 ```
 
@@ -63,15 +63,15 @@ The test fails if false hints go above 0.3% or caught words go below 90%.
 
 ### What is missed, and why
 
-Most misses are on purpose: the typed text is itself a real word.
+Most misses are intentional: the typed text is itself a real word.
 For example, `рук` (English "her" typed in the Ukrainian layout) is a Ukrainian word, so it is left alone.
 Other misses are rare names and words that look unusual in both languages.
 
 ### Limits of these numbers
 
 - The held-out text is mostly literature. Real chats have more slang, names and English terms inside Ukrainian text.
-- The detector does not check hyphenated words as a whole. The hyphen is on the same key in both layouts, so the live listener (stage 5) will treat it as a word boundary and check each part.
-- The live listener (stage 5) decides where a word starts and ends. These tests start from a finished word.
+- The detector does not check hyphenated words as a whole. The hyphen is on the same key in both layouts, so the live listener treats it as a word boundary and checks each part.
+- The live listener decides where a word starts and ends. These tests start from a finished word.
 
 Report a false hint as an issue with the word and the layout. Please do not paste private text.
 

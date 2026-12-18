@@ -6,7 +6,7 @@
 //! every boundary, Reset and Break, and is never logged or saved.
 
 use crate::detector::{self, Verdict};
-use crate::layout::{KeyStroke, Lang, LayoutPair};
+use crate::layout::{flip_case, is_apostrophe, KeyStroke, Lang, LayoutPair};
 
 /// One key press, already decoded by the platform listener.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -54,10 +54,6 @@ struct Key {
 pub struct Engine {
     pair: LayoutPair,
     word: Vec<Key>,
-}
-
-fn is_apostrophe(c: char) -> bool {
-    matches!(c, '\'' | '’' | 'ʼ' | '`')
 }
 
 fn same_letter(a: char, b: char) -> bool {
@@ -216,14 +212,6 @@ impl Engine {
             } => Some((corrected, known)),
             Verdict::Keep => None,
         }
-    }
-}
-
-fn flip_case(c: char) -> char {
-    if c.is_uppercase() {
-        c.to_lowercase().next().unwrap_or(c)
-    } else {
-        c.to_uppercase().next().unwrap_or(c)
     }
 }
 

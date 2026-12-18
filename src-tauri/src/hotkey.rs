@@ -4,11 +4,17 @@
 //! us only. The handler runs `typing::hotkey` on its own thread because it
 //! waits for the modifiers to be released and types into the app in front.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 use crate::settings::SettingsStore;
 use crate::typing;
+
+/// One fix at a time: a second press (or key repeat) while a fix types
+/// would mix two replacements.
+static BUSY: AtomicBool = AtomicBool::new(false);
 
 /// Registers the hotkey from the settings, replacing the previous one.
 pub fn apply(app: &AppHandle) {
@@ -18,9 +24,12 @@ pub fn apply(app: &AppHandle) {
         return;
     };
     let result = shortcuts.on_shortcut(accelerator, |app, _shortcut, event| {
-        if event.state == ShortcutState::Pressed {
+        if event.state == ShortcutState::Pressed && !BUSY.swap(true, Ordering::SeqCst) {
             let app = app.clone();
-            std::thread::spawn(move || typing::hotkey(&app));
+            std::thread::spawn(move || {
+                typing::hotkey(&app);
+                BUSY.store(false, Ordering::SeqCst);
+            });
         }
     });
     if let Err(e) = result {

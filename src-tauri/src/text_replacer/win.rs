@@ -101,11 +101,6 @@ impl Clipboard {
         read_text()
     }
 
-    pub fn unchanged_since(marker: isize) -> bool {
-        // SAFETY: no preconditions.
-        unsafe { GetClipboardSequenceNumber() as isize == marker }
-    }
-
     pub fn restore(self) {
         if let Some(text) = self.text {
             let _ = write_text(&text);

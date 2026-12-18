@@ -20,7 +20,7 @@ use crate::input_listener::{self, RawEvent, RawKey, Special};
 use crate::layout::{self, KeyStroke, LayoutPair};
 use crate::settings::{CorrectionMode, Settings, SettingsStore};
 use crate::state::AppState;
-use crate::text_replacer::{self, PasteError};
+use crate::text_replacer;
 use crate::{accessibility, active_app, detector, exclusions, selection, sound};
 use engine::{Engine, Hint, Input};
 
@@ -168,7 +168,6 @@ fn paused(app: &AppHandle) -> bool {
 /// Whether detection may run in the focused app, cached for CONTEXT_TTL.
 #[derive(Default)]
 struct Context {
-    allowed: bool,
     checked: Option<Instant>,
     reason: Option<exclusions::Reason>,
 }
@@ -180,7 +179,7 @@ impl Context {
 
     fn allowed(&mut self, app: &AppHandle) -> bool {
         if self.checked.is_some_and(|t| t.elapsed() < CONTEXT_TTL) {
-            return self.allowed;
+            return self.reason.is_none();
         }
         let reason = exclusions::check(&focus(app), &settings(app));
         if reason != self.reason {
@@ -190,9 +189,8 @@ impl Context {
             }
         }
         self.reason = reason;
-        self.allowed = reason.is_none();
         self.checked = Some(Instant::now());
-        self.allowed
+        reason.is_none()
     }
 }
 
@@ -256,9 +254,9 @@ fn run(app: AppHandle, pair: LayoutPair, rx: mpsc::Receiver<RawEvent>) {
                     selection_due = Some(Instant::now() + SELECTION_DELAY);
                 }
             }
-            // The fix hotkey (Ctrl+Option+K / Ctrl+Alt+K or Ctrl+Shift+K) is
-            // handled by `hotkey`; it must not make the hint stale.
-            RawEvent::Key(key) if key.ctrl && key.code == input_listener::KEY_K => {}
+            // The fix hotkey is handled by `hotkey`; it must not make the
+            // hint stale. Other Ctrl+K presses (delete to end of line) must.
+            RawEvent::Key(key) if settings(&app).fix_hotkey.matches(&key) => {}
             RawEvent::Key(key) => {
                 selection_due = (key.selects && settings(&app).selection_fix)
                     .then(|| Instant::now() + SELECTION_DELAY);
@@ -311,7 +309,7 @@ fn to_input(key: &RawKey, pair: &LayoutPair) -> Input {
         // Windows: no character from the hook, read it from the layout table.
         let c = pair.get(lang?).char_for(stroke)?;
         Some(if key.caps_lock && c.is_alphabetic() {
-            flip_case(c)
+            layout::flip_case(c)
         } else {
             c
         })
@@ -321,14 +319,6 @@ fn to_input(key: &RawKey, pair: &LayoutPair) -> Input {
         // Keys without a character (F-keys, numpad on Windows, ...): we cannot
         // tell what they did to the text, so start over.
         _ => Input::Reset,
-    }
-}
-
-fn flip_case(c: char) -> char {
-    if c.is_uppercase() {
-        c.to_lowercase().next().unwrap_or(c)
-    } else {
-        c.to_uppercase().next().unwrap_or(c)
     }
 }
 
@@ -385,7 +375,7 @@ fn join_phrase(inner: &Inner, hint: &Hint) -> Option<Hint> {
     let tail: Vec<char> = prev.tail.chars().collect();
     let between_len = tail.len().checked_sub(hint.erase)?;
     let between: String = tail[..between_len].iter().collect();
-    let lang = selection::script_of(&hint.typed)?;
+    let lang = layout::script(&hint.typed)?;
     let between_fixed = selection::convert_words(&between, lang, pair);
     let prev_boundary = prev
         .hint
@@ -492,21 +482,19 @@ fn check_selection(app: &AppHandle, pair: &LayoutPair) {
     if paused(app) || !settings.selection_fix {
         return;
     }
-    if let Some(reason) = exclusions::check(&focus(app), &settings) {
+    let focused = focus(app);
+    if let Some(reason) = exclusions::check(&focused, &settings) {
         eprintln!("[selection] skipped: {reason:?}");
         return;
     }
     // Only lengths are logged, never the text.
     let Some(text) = accessibility::selected_text() else {
-        let app = accessibility::focus().app_id.unwrap_or_default();
+        let app = focused.app_id.unwrap_or_default();
         eprintln!("[selection] {app} does not expose its selection");
         return;
     };
     if !accessibility::usable_selection(&text) {
-        eprintln!(
-            "[selection] nothing usable selected ({} chars)",
-            text.chars().count()
-        );
+        // A plain click: nothing to say.
         return;
     }
     let Some(corrected) = selection::fix(&text, pair, false) else {
@@ -549,7 +537,10 @@ pub fn hotkey(app: &AppHandle) {
         .as_ref()
         .is_some_and(|p| p.state == HintState::Hint);
     if waiting {
-        apply(app);
+        // Typing while Ctrl/Alt are still held would send shortcuts.
+        if text_replacer::wait_modifiers_released(MODIFIER_WAIT) {
+            apply(app);
+        }
         return;
     }
     let Some(pair) = app.state::<TypingState>().lock().pair.clone() else {
@@ -667,9 +658,7 @@ pub fn apply(app: &AppHandle) -> Option<HintState> {
         };
         match done {
             Ok(()) => HintState::Fixed,
-            Err(PasteError::NoPermission | PasteError::NoTarget | PasteError::Failed(_)) => {
-                copy_fallback(&hint.corrected)
-            }
+            Err(_) => copy_fallback(&hint.corrected),
         }
     };
     set_state(app, id, result);

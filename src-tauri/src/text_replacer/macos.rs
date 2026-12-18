@@ -58,10 +58,6 @@ impl Clipboard {
             .map(|s| s.to_string())
     }
 
-    pub fn unchanged_since(marker: isize) -> bool {
-        NSPasteboard::generalPasteboard().changeCount() == marker
-    }
-
     pub fn restore(self) {
         let pb = NSPasteboard::generalPasteboard();
         pb.clearContents();

@@ -45,6 +45,8 @@ pub struct RawKey {
     pub modifier: bool,
     /// Control held (both fix hotkeys use Ctrl+K).
     pub ctrl: bool,
+    /// Option (macOS) / Alt (Windows) held.
+    pub alt: bool,
     pub special: Option<Special>,
     /// Character the OS produced (macOS). None on Windows: derived from the
     /// layout tables instead, because ToUnicodeEx must not run in the hook.

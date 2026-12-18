@@ -82,6 +82,7 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
                     caps_lock: unsafe { GetKeyState(VK_CAPITAL.0 as i32) } & 1 != 0,
                     modifier: ctrl || pressed(VK_MENU) || pressed(VK_LWIN) || pressed(VK_RWIN),
                     ctrl,
+                    alt: pressed(VK_MENU),
                     special: special(vk),
                     // Space has no entry in the layout tables.
                     ch: (vk == VK_SPACE).then_some(' '),

@@ -1,7 +1,6 @@
 //! Commands the UI can call through `invoke`.
 
 use tauri::{AppHandle, Emitter, Manager, State};
-use tauri_plugin_clipboard_manager::ClipboardExt;
 
 use crate::autostart;
 use crate::hotkey;
@@ -63,7 +62,7 @@ pub fn hide_symbols(app: AppHandle) {
     windows::hide_symbols(&app);
 }
 
-// ---------- Symbols (stage 3) ----------
+// ---------- Symbols ----------
 
 /// What happened after a click on a symbol.
 #[derive(serde::Serialize)]
@@ -99,10 +98,8 @@ fn remember_recent(app: &AppHandle, symbol: &str) -> Vec<String> {
     recent
 }
 
-fn copy_to_clipboard(app: &AppHandle, symbol: &str) -> Result<(), String> {
-    app.clipboard()
-        .write_text(symbol)
-        .map_err(|e| e.to_string())
+fn copy_to_clipboard(_app: &AppHandle, symbol: &str) -> Result<(), String> {
+    crate::text_replacer::copy_text(symbol)
 }
 
 #[tauri::command]
@@ -228,7 +225,7 @@ pub fn detection_status() -> DetectionStatus {
     }
 }
 
-// --- Onboarding (stage 7) ----------------------------------------------
+// --- Onboarding --------------------------------------------------------
 
 /// Saves that the introduction was seen, once.
 pub fn mark_onboarded(app: &AppHandle) {
@@ -250,7 +247,7 @@ pub fn mark_onboarded(app: &AppHandle) {
 #[tauri::command]
 pub fn finish_onboarding(app: AppHandle) {
     mark_onboarded(&app);
-    app.state::<AppState>().set_try_field(false);
+    // The window's Destroyed handler turns the "try it" field off.
     if let Some(window) = app.get_webview_window(windows::ONBOARDING) {
         let _ = window.close();
     }

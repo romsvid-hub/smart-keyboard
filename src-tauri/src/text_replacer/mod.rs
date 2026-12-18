@@ -1,15 +1,12 @@
 //! Typing into other apps on the user's behalf.
 //!
-//! Stage 3: pasting a symbol into the previously active field.
-//!   1. remember the active app before the popover opens (active_app);
-//!   2. save the clipboard and put the symbol on it;
-//!   3. give focus back to the remembered app;
-//!   4. send Cmd+V / Ctrl+V;
-//!   5. restore the previous clipboard contents.
-//!
-//!
-//! Stage 5: replacing the word just typed (Backspace x N, then the
-//! corrected text as Unicode key events, marked so our listener skips them).
+//! * Pasting a symbol into the previously active field: save the clipboard,
+//!   put the symbol on it, give focus back to the remembered app, send
+//!   Cmd+V / Ctrl+V, then restore the previous clipboard contents.
+//! * Replacing the word just typed: Backspace x N, then the corrected text
+//!   as Unicode key events, marked so our own listener skips them.
+//! * Replacing a selection: typed, or pasted when it is long or has line
+//!   breaks. Reading a selection falls back to Cmd+C / Ctrl+C.
 
 use std::time::{Duration, Instant};
 
@@ -66,7 +63,7 @@ pub fn paste_into_previous_app(text: &str, hide_popover: impl FnOnce()) -> Resul
 
     std::thread::sleep(PASTE_SETTLE);
     // Restore only if nobody changed the clipboard in the meantime.
-    if platform::Clipboard::unchanged_since(marker) {
+    if platform::Clipboard::change_count() == marker {
         saved.restore();
     }
     Ok(())
@@ -106,6 +103,8 @@ pub fn wait_modifiers_released(timeout: Duration) -> bool {
 
 /// How long the app gets to answer Cmd+C / Ctrl+C.
 const COPY_TIMEOUT: Duration = Duration::from_millis(400);
+/// After giving up, how long we still watch for a late copy to undo it.
+const COPY_GRACE: Duration = Duration::from_millis(800);
 
 /// Reads the selection of the app in front through the clipboard
 /// (Cmd+C / Ctrl+C) and puts the previous clipboard back. Fallback for apps
@@ -119,11 +118,16 @@ pub fn copy_selection() -> Option<String> {
     platform::send_copy_shortcut().ok()?;
     let start = Instant::now();
     while platform::Clipboard::change_count() == before {
-        if start.elapsed() > COPY_TIMEOUT {
+        if start.elapsed() > COPY_TIMEOUT + COPY_GRACE {
             // Nothing selected: the app left the clipboard alone.
             return None;
         }
         std::thread::sleep(Duration::from_millis(15));
+    }
+    if start.elapsed() > COPY_TIMEOUT {
+        // A late copy: too slow to trust, but the clipboard must come back.
+        saved.restore();
+        return None;
     }
     let text = platform::Clipboard::read_text();
     saved.restore();
@@ -136,7 +140,9 @@ const TYPE_LIMIT: usize = 200;
 /// Replaces the selection in the remembered app with `text`. Typing over a
 /// selection replaces it in every app. Blocking: call off the main thread.
 pub fn replace_selection(text: &str) -> Result<(), PasteError> {
-    if text.chars().count() > TYPE_LIMIT {
+    // A typed line break is a Return press: chat apps would send the message.
+    let multiline = text.contains(['\n', '\r', '\t']);
+    if multiline || text.chars().count() > TYPE_LIMIT {
         paste_into_previous_app(text, || {})
     } else {
         replace_before_caret(0, text)

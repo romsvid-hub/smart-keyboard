@@ -2,6 +2,13 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Minimal permissions for app windows: events and app commands only.",
-  "windows": ["symbols", "settings", "hint"],
-  "permissions": ["core:default"]
+  "windows": [
+    "symbols",
+    "settings",
+    "hint",
+    "onboarding"
+  ],
+  "permissions": [
+    "core:default"
+  ]
 }

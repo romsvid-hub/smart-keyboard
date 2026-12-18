@@ -98,6 +98,7 @@ unsafe extern "C-unwind" fn callback(
                         | CGEventFlags::MaskAlternate,
                 ),
                 ctrl: flags.contains(CGEventFlags::MaskControl),
+                alt: flags.contains(CGEventFlags::MaskAlternate),
                 special: special(code),
                 ch,
                 layout_id: None,

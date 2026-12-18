@@ -60,7 +60,6 @@
     return () => {
       unlisten?.();
       clearInterval(timer);
-      invoke("set_try_field", { active: false });
     };
   });
 

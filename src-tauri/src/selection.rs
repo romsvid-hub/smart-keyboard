@@ -11,32 +11,7 @@
 //!   is unsure.
 
 use crate::detector::{self, Verdict};
-use crate::layout::{Lang, LayoutPair};
-
-fn is_apostrophe(c: char) -> bool {
-    matches!(c, '\'' | '’' | 'ʼ' | '`')
-}
-
-fn is_cyrillic(c: char) -> bool {
-    matches!(c, '\u{0400}'..='\u{04FF}')
-}
-
-/// Layout a token was typed in, judged by its letters. None for tokens with
-/// no letters or with letters of both scripts.
-fn script(token: &str) -> Option<Lang> {
-    let latin = token.chars().any(|c| c.is_ascii_alphabetic());
-    let cyrillic = token.chars().any(is_cyrillic);
-    match (latin, cyrillic) {
-        (true, false) => Some(Lang::En),
-        (false, true) => Some(Lang::Uk),
-        _ => None,
-    }
-}
-
-/// The layout a word was typed in, judged by its letters.
-pub fn script_of(text: &str) -> Option<Lang> {
-    script(text)
-}
+use crate::layout::{is_apostrophe, script, Lang, LayoutPair};
 
 /// Converts every token typed in `from` to the other layout and keeps the
 /// rest: the short words between two wrong words of one phrase.

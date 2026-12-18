@@ -331,8 +331,9 @@ pub fn focus() -> Focus {
     if let Some(el) = &element {
         focus.secure |= is_secure_field(el);
     }
+    // The full-screen probe costs several AX calls: skip it in text fields.
     focus.fullscreen_no_text =
-        front_window_fullscreen(&sys) && !element.as_ref().is_some_and(is_text_element);
+        !element.as_ref().is_some_and(is_text_element) && front_window_fullscreen(&sys);
     focus
 }
 

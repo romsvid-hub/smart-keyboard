@@ -90,10 +90,7 @@ fn is_protected(typed: &str) -> bool {
     }
     // Mixed scripts within the typed word itself: "Wi-Fiмережа".
     let latin = typed.chars().any(|c| c.is_ascii_alphabetic());
-    let cyrillic = typed
-        .chars()
-        .any(|c| ('\u{0400}'..='\u{04FF}').contains(&c));
-    if latin && cyrillic {
+    if latin && typed.chars().any(crate::layout::is_cyrillic) {
         return true;
     }
     // camelCase / PascalCase / iPhone: an uppercase letter after a lowercase one.

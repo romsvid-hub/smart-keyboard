@@ -127,12 +127,13 @@ pub fn show_onboarding(app: &AppHandle) {
     match result {
         Ok(window) => {
             let handle = app.clone();
-            // Closing the window counts as "skip": it does not come back.
-            window.on_window_event(move |event| {
-                if let WindowEvent::Destroyed = event {
-                    handle.state::<AppState>().set_try_field(false);
-                    crate::commands::mark_onboarded(&handle);
-                }
+            window.on_window_event(move |event| match event {
+                // The user closed the window: it counts as "skip". Quitting
+                // or restarting the app does not, so a restart for the Input
+                // Monitoring permission brings the introduction back.
+                WindowEvent::CloseRequested { .. } => crate::commands::mark_onboarded(&handle),
+                WindowEvent::Destroyed => handle.state::<AppState>().set_try_field(false),
+                _ => {}
             });
             let _ = window.set_focus();
         }

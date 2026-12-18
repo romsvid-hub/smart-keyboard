@@ -57,6 +57,19 @@ pub enum FixHotkey {
 }
 
 impl FixHotkey {
+    /// Whether a key press is this hotkey.
+    pub fn matches(self, key: &crate::input_listener::RawKey) -> bool {
+        if key.code != crate::input_listener::KEY_K {
+            return false;
+        }
+        let (ctrl, alt, shift) = (key.ctrl, key.alt, key.shift);
+        match self {
+            FixHotkey::CtrlAltK => ctrl && alt && !shift,
+            FixHotkey::CtrlShiftK => ctrl && shift && !alt,
+            FixHotkey::Off => false,
+        }
+    }
+
     /// Accelerator string for the global shortcut plugin.
     pub fn accelerator(self) -> Option<&'static str> {
         match self {
@@ -210,6 +223,34 @@ impl SettingsStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hotkey_matches_only_its_own_modifiers() {
+        use crate::input_listener::{RawKey, KEY_K};
+        let k = |ctrl, alt, shift| RawKey {
+            code: KEY_K,
+            shift,
+            caps_lock: false,
+            modifier: true,
+            ctrl,
+            alt,
+            selects: false,
+            special: None,
+            ch: None,
+            layout_id: None,
+        };
+        assert!(FixHotkey::CtrlAltK.matches(&k(true, true, false)));
+        // Ctrl+K alone is "delete to end of line" on macOS: not the hotkey.
+        assert!(!FixHotkey::CtrlAltK.matches(&k(true, false, false)));
+        assert!(!FixHotkey::CtrlAltK.matches(&k(true, true, true)));
+        assert!(FixHotkey::CtrlShiftK.matches(&k(true, false, true)));
+        assert!(!FixHotkey::Off.matches(&k(true, true, false)));
+        let other = RawKey {
+            code: KEY_K + 1,
+            ..k(true, true, false)
+        };
+        assert!(!FixHotkey::CtrlAltK.matches(&other));
+    }
 
     fn temp_dir(name: &str) -> PathBuf {
         let dir =

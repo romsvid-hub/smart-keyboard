@@ -22,7 +22,6 @@ tauri-plugin-autostart = "2.5.1"
 tauri-plugin-single-instance = "2.4.5"
 tauri-plugin-positioner = { version = "2.3.4", features = ["tray-icon"] }
 thiserror = "2.0.21"
-tauri-plugin-clipboard-manager = "2.3.3"
 tauri-plugin-global-shortcut = "2"
 
 [profile.release]

@@ -1,12 +1,8 @@
 //! Smart Keyboard application entry point.
 //!
-//! A background app that lives in the menu bar (macOS) / tray (Windows).
-//! Stage 2: tray, menu, pause, settings, autostart, single instance.
-//! Stage 3: symbols popover with copy / paste and recent symbols.
-//! Stage 4: layout tables and the detector.
-//! Stage 5: live typing (input_listener → typing → hint_window, sound).
-//! Stage 6: caret position, exclusions, selection fix and its hotkey.
-//! Stage 7: first-run introduction (onboarding window).
+//! A background app that lives in the menu bar (macOS) / tray (Windows):
+//! a symbols keyboard, and a layout checker that offers to fix words typed
+//! in the wrong keyboard layout (input_listener → typing → hint_window).
 
 mod accessibility;
 mod active_app;
@@ -45,7 +41,6 @@ pub fn run() {
             None,
         ))
         .plugin(tauri_plugin_positioner::init())
-        .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,

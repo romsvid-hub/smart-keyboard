@@ -34,6 +34,38 @@ impl Lang {
     }
 }
 
+// --- Text helpers shared by the detector, typing and selection ---------
+
+/// Apostrophes that are part of a word: "п'ять", "don't".
+pub fn is_apostrophe(c: char) -> bool {
+    matches!(c, '\'' | '’' | 'ʼ' | '`')
+}
+
+pub fn is_cyrillic(c: char) -> bool {
+    matches!(c, '\u{0400}'..='\u{04FF}')
+}
+
+/// The layout a token was typed in, judged by its letters. None for tokens
+/// with no letters or with letters of both scripts.
+pub fn script(token: &str) -> Option<Lang> {
+    let latin = token.chars().any(|c| c.is_ascii_alphabetic());
+    let cyrillic = token.chars().any(is_cyrillic);
+    match (latin, cyrillic) {
+        (true, false) => Some(Lang::En),
+        (false, true) => Some(Lang::Uk),
+        _ => None,
+    }
+}
+
+/// Swaps upper and lower case (for text typed with Caps Lock on).
+pub fn flip_case(c: char) -> char {
+    if c.is_uppercase() {
+        c.to_lowercase().next().unwrap_or(c)
+    } else {
+        c.to_uppercase().next().unwrap_or(c)
+    }
+}
+
 /// One physical key press: platform key code plus Shift state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct KeyStroke {
