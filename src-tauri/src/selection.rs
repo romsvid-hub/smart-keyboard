@@ -33,6 +33,26 @@ fn script(token: &str) -> Option<Lang> {
     }
 }
 
+/// The layout a word was typed in, judged by its letters.
+pub fn script_of(text: &str) -> Option<Lang> {
+    script(text)
+}
+
+/// Converts every token typed in `from` to the other layout and keeps the
+/// rest: the short words between two wrong words of one phrase.
+pub fn convert_words(text: &str, from: Lang, pair: &LayoutPair) -> String {
+    tokens(text)
+        .into_iter()
+        .map(|t| {
+            if script(t) == Some(from) {
+                pair.convert(t, from).unwrap_or_else(|| t.to_string())
+            } else {
+                t.to_string()
+            }
+        })
+        .collect()
+}
+
 /// Splits text into runs of whitespace and non-whitespace, keeping both.
 fn tokens(text: &str) -> Vec<&str> {
     let mut out = Vec::new();
@@ -197,6 +217,15 @@ mod tests {
         assert_eq!(fixed("nb"), None);
         assert_eq!(fix("nb", &pair(), true).as_deref(), Some("ти"));
         assert_eq!(fix("123", &pair(), true), None);
+    }
+
+    #[test]
+    fn converts_words_of_one_script() {
+        assert_eq!(convert_words("z ", Lang::En, &pair()), "я ");
+        assert_eq!(
+            convert_words("z 42 привіт ", Lang::En, &pair()),
+            "я 42 привіт "
+        );
     }
 
     #[test]

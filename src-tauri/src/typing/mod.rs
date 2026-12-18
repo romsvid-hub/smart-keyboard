@@ -37,6 +37,10 @@ const CONTEXT_TTL: Duration = Duration::from_millis(1500);
 const SELECTION_DELAY: Duration = Duration::from_millis(250);
 /// Longest selected text shown in the hint.
 const PREVIEW_CHARS: usize = 40;
+/// A phrase hint grows only up to this many characters.
+const MAX_PHRASE_CHARS: usize = 300;
+/// The hint goes away after this many correct words in a row.
+const MAX_QUIET_WORDS: u8 = 2;
 /// How long the user may hold the hotkey modifiers before we give up.
 const MODIFIER_WAIT: Duration = Duration::from_millis(1500);
 
@@ -72,20 +76,21 @@ struct Pending {
     id: u64,
     kind: Kind,
     hint: Hint,
-    /// Something was typed or clicked after the hint: replacing is no longer safe.
+    /// Something moved the caret after the hint: replacing is no longer safe.
     stale: bool,
     state: HintState,
+    /// Word hints: characters typed after the hint, in order. Kept only while
+    /// the hint is visible, so the hint can be applied later and a next wrong
+    /// word can join it into one phrase.
+    tail: String,
+    /// Correct words typed since the last wrong one.
+    quiet: u8,
 }
 
 impl Pending {
     fn view(&self) -> HintView {
-        let (typed, corrected) = match self.kind {
-            Kind::Word => (self.hint.typed.clone(), self.hint.corrected.clone()),
-            Kind::Selection => (
-                selection::preview(&self.hint.typed, PREVIEW_CHARS),
-                selection::preview(&self.hint.corrected, PREVIEW_CHARS),
-            ),
-        };
+        let typed = selection::preview(&self.hint.typed, PREVIEW_CHARS);
+        let corrected = selection::preview(&self.hint.corrected, PREVIEW_CHARS);
         HintView {
             id: self.id,
             typed,
@@ -249,7 +254,6 @@ fn run(app: AppHandle, pair: LayoutPair, rx: mpsc::Receiver<RawEvent>) {
                 selection_due = (key.selects && settings(&app).selection_fix)
                     .then(|| Instant::now() + SELECTION_DELAY);
                 let kind = pending_kind(&app);
-                mark_stale(&app);
                 if kind == Some(Kind::Selection) {
                     // The selection is gone or changed: the hint is out of date.
                     dismiss(&app, None);
@@ -259,15 +263,18 @@ fn run(app: AppHandle, pair: LayoutPair, rx: mpsc::Receiver<RawEvent>) {
                     context.invalidate();
                 }
                 if !context.allowed(&app) {
+                    mark_stale(&app);
                     engine.feed(Input::Reset);
                     continue;
                 }
-                let (hint, boundary) = engine.feed_ex(to_input(&key, &pair));
+                let input = to_input(&key, &pair);
+                track(&app, &input);
+                let (hint, boundary) = engine.feed_ex(input);
                 match hint {
                     Some(hint) => on_word(&app, hint, processed),
-                    // The hint stays while the next word is typed and goes
-                    // away at that word's end.
-                    None if boundary && kind == Some(Kind::Word) => dismiss(&app, None),
+                    // The hint stays for a couple of correct words, so a
+                    // phrase like "ghbdsn z nen" still joins into one fix.
+                    None if boundary && kind == Some(Kind::Word) => quiet_word(&app),
                     None => {}
                 }
             }
@@ -316,6 +323,79 @@ fn flip_case(c: char) -> char {
     }
 }
 
+/// Follows the text typed after a word hint.
+fn track(app: &AppHandle, input: &Input) {
+    let typing = app.state::<TypingState>();
+    let mut inner = typing.lock();
+    let Some(p) = inner.pending.as_mut().filter(|p| !p.stale) else {
+        return;
+    };
+    match input {
+        Input::Text { ch, .. } if p.kind == Kind::Word => p.tail.push(*ch),
+        // Deleting typed text is fine; deleting into the hint word is not.
+        Input::Backspace if p.kind == Kind::Word && p.tail.pop().is_some() => {}
+        _ => p.stale = true,
+    }
+    if p.tail.chars().count() > MAX_PHRASE_CHARS {
+        p.stale = true;
+    }
+}
+
+/// A correct word after a word hint.
+fn quiet_word(app: &AppHandle) {
+    let done = {
+        let typing = app.state::<TypingState>();
+        let mut inner = typing.lock();
+        match inner.pending.as_mut() {
+            Some(p) => {
+                p.quiet += 1;
+                p.stale || p.state != HintState::Hint || p.quiet >= MAX_QUIET_WORDS
+            }
+            None => false,
+        }
+    };
+    if done {
+        dismiss(app, None);
+    }
+}
+
+/// Joins a new wrong word to the word hint on screen when only text was
+/// typed between them: "ghbdsn yf dct" becomes one hint, "привіт на все".
+fn join_phrase(inner: &Inner, hint: &Hint) -> Option<Hint> {
+    let prev = inner.pending.as_ref()?;
+    if prev.kind != Kind::Word
+        || prev.stale
+        || prev.state != HintState::Hint
+        || !prev.hint.fixable
+        || !hint.fixable
+    {
+        return None;
+    }
+    let pair = inner.pair.as_ref()?;
+    // The tail ends with the new word and its boundary character.
+    let tail: Vec<char> = prev.tail.chars().collect();
+    let between_len = tail.len().checked_sub(hint.erase)?;
+    let between: String = tail[..between_len].iter().collect();
+    let lang = selection::script_of(&hint.typed)?;
+    let between_fixed = selection::convert_words(&between, lang, pair);
+    let prev_boundary = prev
+        .hint
+        .retype
+        .strip_prefix(prev.hint.corrected.as_str())?;
+    let boundary = hint.retype.strip_prefix(hint.corrected.as_str())?;
+    let corrected = format!("{}{}{}", prev.hint.retype, between_fixed, hint.corrected);
+    Some(Hint {
+        typed: format!(
+            "{}{}{}{}",
+            prev.hint.typed, prev_boundary, between, hint.typed
+        ),
+        retype: format!("{corrected}{boundary}"),
+        corrected,
+        erase: prev.hint.erase + tail.len(),
+        fixable: true,
+    })
+}
+
 fn mark_stale(app: &AppHandle) {
     if let Some(p) = app.state::<TypingState>().lock().pending.as_mut() {
         p.stale = true;
@@ -334,6 +414,8 @@ fn new_pending(app: &AppHandle, kind: Kind, hint: Hint, state: HintState) -> u64
         hint,
         stale: false,
         state,
+        tail: String::new(),
+        quiet: 0,
     });
     id
 }
@@ -366,6 +448,16 @@ fn on_word(app: &AppHandle, hint: Hint, processed: u64) {
     // The app the user types in: the place to return to after a click.
     active_app::remember();
     let caret = accessibility::caret_rect();
+    let hint = if auto {
+        hint
+    } else {
+        let joined = {
+            let typing = app.state::<TypingState>();
+            let inner = typing.lock();
+            join_phrase(&inner, &hint)
+        };
+        joined.unwrap_or(hint)
+    };
     let id = new_pending(app, Kind::Word, hint.clone(), HintState::Hint);
 
     if auto {
@@ -391,18 +483,30 @@ fn check_selection(app: &AppHandle, pair: &LayoutPair) {
     if paused(app) || !settings.selection_fix {
         return;
     }
-    if exclusions::check(&accessibility::focus(), &settings).is_some() {
+    if let Some(reason) = exclusions::check(&accessibility::focus(), &settings) {
+        eprintln!("[selection] skipped: {reason:?}");
         return;
     }
+    // Only lengths are logged, never the text.
     let Some(text) = accessibility::selected_text() else {
+        eprintln!("[selection] the app does not expose its selection");
         return;
     };
     if !accessibility::usable_selection(&text) {
+        eprintln!(
+            "[selection] nothing usable selected ({} chars)",
+            text.chars().count()
+        );
         return;
     }
     let Some(corrected) = selection::fix(&text, pair, false) else {
+        eprintln!(
+            "[selection] {} chars, layout looks right",
+            text.chars().count()
+        );
         return;
     };
+    eprintln!("[selection] {} chars, offering a fix", text.chars().count());
     active_app::remember();
     let caret = accessibility::caret_rect();
     let hint = selection_hint(text, corrected);
@@ -522,10 +626,17 @@ fn dismiss_later(app: &AppHandle, id: u64, after: Duration) {
 /// otherwise copy the correction. Blocking: call off the main thread.
 pub fn apply(app: &AppHandle) -> Option<HintState> {
     let typing = app.state::<TypingState>();
-    let (id, kind, hint, stale, state) = {
+    let (id, kind, hint, stale, state, tail) = {
         let inner = typing.lock();
         let p = inner.pending.as_ref()?;
-        (p.id, p.kind, p.hint.clone(), p.stale, p.state)
+        (
+            p.id,
+            p.kind,
+            p.hint.clone(),
+            p.stale,
+            p.state,
+            p.tail.clone(),
+        )
     };
     if state != HintState::Hint {
         return Some(state);
@@ -537,7 +648,11 @@ pub fn apply(app: &AppHandle) -> Option<HintState> {
         let handle = app.clone();
         let _ = app.run_on_main_thread(move || hint_window::hide(&handle));
         let done = match kind {
-            Kind::Word => text_replacer::replace_before_caret(hint.erase, &hint.retype),
+            // Text typed after the hint is typed again unchanged.
+            Kind::Word => text_replacer::replace_before_caret(
+                hint.erase + tail.chars().count(),
+                &format!("{}{}", hint.retype, tail),
+            ),
             Kind::Selection => text_replacer::replace_selection(&hint.corrected),
         };
         match done {
@@ -555,4 +670,63 @@ pub fn apply(app: &AppHandle) -> Option<HintState> {
         dismiss_later(app, id, RESULT_TIMEOUT);
     }
     Some(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::layout::fixtures;
+
+    fn word(typed: &str, corrected: &str) -> Hint {
+        Hint {
+            typed: typed.into(),
+            corrected: corrected.into(),
+            retype: format!("{corrected} "),
+            erase: typed.chars().count() + 1,
+            fixable: true,
+        }
+    }
+
+    fn inner_with(prev: Hint, tail: &str) -> Inner {
+        Inner {
+            pending: Some(Pending {
+                id: 1,
+                kind: Kind::Word,
+                hint: prev,
+                stale: false,
+                state: HintState::Hint,
+                tail: tail.into(),
+                quiet: 0,
+            }),
+            next_id: 1,
+            rect: None,
+            pair: Some(fixtures::pair()),
+        }
+    }
+
+    #[test]
+    fn joins_words_into_a_phrase() {
+        let inner = inner_with(word("ghbdsn", "привіт"), "z nen ");
+        let joined = join_phrase(&inner, &word("nen", "тут")).unwrap();
+        assert_eq!(joined.typed, "ghbdsn z nen");
+        assert_eq!(joined.corrected, "привіт я тут");
+        assert_eq!(joined.retype, "привіт я тут ");
+        // "ghbdsn " + "z nen "
+        assert_eq!(joined.erase, 13);
+    }
+
+    #[test]
+    fn joins_next_word_directly() {
+        let inner = inner_with(word("ghbdsn", "привіт"), "yf ");
+        let joined = join_phrase(&inner, &word("yf", "на")).unwrap();
+        assert_eq!(joined.corrected, "привіт на");
+        assert_eq!(joined.erase, 10);
+    }
+
+    #[test]
+    fn does_not_join_after_caret_moved() {
+        let mut inner = inner_with(word("ghbdsn", "привіт"), "yf ");
+        inner.pending.as_mut().unwrap().stale = true;
+        assert!(join_phrase(&inner, &word("yf", "на")).is_none());
+    }
 }
